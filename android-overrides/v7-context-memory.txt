@@ -1,0 +1,1 @@
+Include recent persisted conversation in Gemini request context, in addition to saved profile and transcript.
