@@ -406,3 +406,170 @@ if 'id="jarvis-chat-gestures-vnext"' not in h:
 """
     h=h.replace("</body>",gesture+"\n</body>")
 htmlp.write_text(h,encoding="utf-8")
+
+
+# vNext.1: keep the onboarding uncluttered, elevate opened panels, and make the chat handle draggable.
+htmlp = root / "assets/index.html"
+h = htmlp.read_text(encoding="utf-8")
+if 'id="jarvis-mobile-refinements-vnext1"' not in h:
+    refinements = r"""
+<style id="jarvis-mobile-refinements-vnext1">
+@media(max-width:700px){
+  /* Setup screens stay focused; the shell controls are revealed only after setup. */
+  body.jarvis-setup-pending #topo #btn-config,
+  body.jarvis-setup-pending #btn-mudo,
+  body.jarvis-setup-pending #jarvis-chat-toggle,
+  body.jarvis-setup-pending #jarvis-chat-drawer {display:none!important}
+  /* Every open sheet, dialog or tab surface must sit above the floating controls. */
+  #topo,#btn-mudo,#jarvis-chat-toggle{z-index:40!important}
+  .config-cartao,.config-modal,.modal,.painel-modal,[role="dialog"],
+  #configuracoes,#painel-config,#seletor-visuais,#jarvis-personalization{
+    z-index:1200!important;
+  }
+  #jarvis-chat-drawer{
+    height:min(58dvh,520px)!important;
+    background:rgba(3,15,15,.20)!important;
+    border-color:rgba(95,205,188,.20)!important;
+    backdrop-filter:blur(22px)!important;
+    -webkit-backdrop-filter:blur(22px)!important;
+    transform:translateY(calc(100% + 28px));
+    opacity:0;
+    display:flex!important;
+    visibility:hidden;
+    transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .22s ease,visibility .28s;
+    touch-action:none;
+  }
+  body.jarvis-chat-open #jarvis-chat-drawer{
+    transform:translateY(0);
+    opacity:1;
+    visibility:visible;
+  }
+  #jarvis-chat-toggle{
+    touch-action:none!important;
+    transition:bottom .28s ease,transform .28s ease;
+  }
+  body.jarvis-chat-open #jarvis-chat-toggle{
+    bottom:calc(env(safe-area-inset-bottom,0px) + min(58dvh,520px) + 64px)!important;
+    transform:translateX(-50%) rotate(180deg);
+  }
+  #jarvis-chat-drawer #lista-conversa{background:transparent!important}
+  #jarvis-chat-drawer #lista-conversa li{background:rgba(8,35,32,.24)!important;border-color:rgba(90,180,165,.12)!important}
+  #jarvis-settings-shortcuts{grid-template-columns:1fr!important;gap:8px!important}
+  #jarvis-settings-shortcuts button{min-height:46px!important}
+}
+/* Speaking state: intensify the central visual's pulse/rotation without changing idle mode. */
+@keyframes jarvis-speaking-pulse{
+  0%,100%{filter:drop-shadow(0 0 5px rgba(66,220,197,.28));}
+  50%{filter:drop-shadow(0 0 23px rgba(66,220,197,.88));}
+}
+@keyframes jarvis-speaking-core{
+  from{transform:scale(1) rotate(0deg)}
+  to{transform:scale(1.075) rotate(24deg)}
+}
+body.jarvis-speaking #cena canvas,
+body.jarvis-speaking #cena svg,
+body.jarvis-speaking #visual canvas{
+  animation:jarvis-speaking-pulse .62s ease-in-out infinite!important;
+}
+body.jarvis-speaking #cena .nucleo,
+body.jarvis-speaking #cena .core,
+body.jarvis-speaking #cena .centro,
+body.jarvis-speaking #visual .nucleo,
+body.jarvis-speaking #visual .core{
+  animation:jarvis-speaking-core .48s linear infinite alternate!important;
+  transform-origin:center!important;
+}
+</style>
+<script id="jarvis-mobile-refinements-vnext1">
+(function(){
+ const $=id=>document.getElementById(id);
+ const body=document.body;
+ const gear=$('btn-config'),mic=$('btn-mudo'),toggle=$('jarvis-chat-toggle');
+ const personalize=$('jarvis-personalize-btn');
+ if(personalize)personalize.remove();
+
+ function setupPending(){
+  const c=window.JARVIS_CONFIG||{};
+  const pending=c.precisaConfigurar===true||c.primeiraVez===true||
+    body.classList.contains('configurando')||body.classList.contains('jarvis-intro-active');
+  return pending;
+ }
+ function syncSetup(){
+  const pending=setupPending();
+  body.classList.toggle('jarvis-setup-pending',pending);
+  if(gear)gear.style.pointerEvents=pending?'none':'';
+  if(mic)mic.style.pointerEvents=pending?'none':'';
+ }
+ syncSetup();
+ const observer=new MutationObserver(syncSetup);
+ observer.observe(body,{attributes:true,attributeFilter:['class']});
+ let lastSetup=setupPending();
+ const setupTimer=setInterval(()=>{
+  const now=setupPending();
+  if(now!==lastSetup){lastSetup=now;syncSetup()}
+  if(!now&&window.JARVIS_CONFIG&&window.JARVIS_CONFIG.precisaConfigurar===false){
+    clearInterval(setupTimer);
+  }
+ },450);
+ /* Wrap the existing state setter so the visual knows exactly when speech starts/stops. */
+ if(window.jarvis&&typeof window.jarvis.setState==='function'&&!window.jarvis.__speakingHook){
+  const original=window.jarvis.setState.bind(window.jarvis);
+  window.jarvis.setState=function(state){
+   const result=original(state);
+   const speaking=String(state||'').toLowerCase()==='speaking'||String(state||'').toLowerCase()==='falando';
+   body.classList.toggle('jarvis-speaking',speaking);
+   return result;
+  };
+  window.jarvis.__speakingHook=true;
+ }
+ /* Also observe common state attributes/classes in case the state setter predates this script. */
+ const stateObserver=new MutationObserver(()=>{
+  const state=(body.dataset.state||body.dataset.status||'').toLowerCase();
+  const active=body.classList.contains('speaking')||body.classList.contains('falando')||
+    document.documentElement.classList.contains('speaking')||state==='speaking'||state==='falando';
+  body.classList.toggle('jarvis-speaking',active);
+ });
+ stateObserver.observe(body,{attributes:true,attributeFilter:['class','data-state','data-status']});
+ if(toggle){
+  let startY=0,lastY=0,drag=false,swiped=false;
+  const open=()=>body.classList.add('jarvis-chat-open');
+  const close=()=>body.classList.remove('jarvis-chat-open');
+  const set=(v)=>{body.classList.toggle('jarvis-chat-open',v);toggle.textContent=v?'⌄':'^';toggle.setAttribute('aria-label',v?'Recolher conversa':'Abrir conversa')};
+  toggle.addEventListener('click',e=>{
+   if(swiped){e.preventDefault();e.stopImmediatePropagation();swiped=false;return}
+   set(!body.classList.contains('jarvis-chat-open'));
+  },true);
+  function down(e){const p=e.touches?e.touches[0]:e;startY=p.clientY;lastY=startY;drag=true;swiped=false}
+  function move(e){
+   if(!drag)return;
+   const p=e.touches?e.touches[0]:e;lastY=p.clientY;
+   const delta=startY-lastY;
+   if(Math.abs(delta)>7)swiped=true;
+   const drawer=$('jarvis-chat-drawer');
+   if(drawer&&body.classList.contains('jarvis-chat-open')&&delta<0){
+    drawer.style.transition='none';drawer.style.transform='translateY('+Math.max(0,-delta)+'px)';
+   }
+  }
+  function up(){
+   if(!drag)return;drag=false;
+   const delta=startY-lastY;
+   if(Math.abs(delta)>24){
+    set(delta>0);
+    swiped=true;
+    setTimeout(()=>{swiped=false},420);
+   }
+   const drawer=$('jarvis-chat-drawer');
+   if(drawer){drawer.style.transition='';drawer.style.transform=''}
+  }
+  toggle.addEventListener('touchstart',down,{passive:true});
+  toggle.addEventListener('touchmove',move,{passive:true});
+  toggle.addEventListener('touchend',up,{passive:true});
+  toggle.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')down(e)});
+  toggle.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')move(e)});
+  toggle.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')up()});
+ }
+})();
+</script>
+"""
+    h = h.replace("</body>", refinements + "\n</body>")
+htmlp.write_text(h, encoding="utf-8")
