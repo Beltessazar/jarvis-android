@@ -209,13 +209,14 @@ body.jarvis-intro-active #rodape{transition-delay:2.42s}
  const visualMap={galaxia:"✦",globo:"◎",cortex:"⌘",reator:"◉",holograma:"◇",mapa:"⌖",esfera:"◌",aura:"✧",cerebro:"Ψ",rostos:"◈"};
  let profile={};try{profile=JSON.parse(localStorage.getItem("jarvis_profile_v1")||"{}")}catch(_){}
  const chosen=profile.visual||"galaxia";
+ const callName=String((profile.config&&profile.config.nome)||profile.nome||"").trim();
  const icon=visualMap[chosen]||"✦";
  const start=()=>{
   if(document.getElementById("jarvis-entry-intro"))return;
   document.body.classList.add("jarvis-intro-active");
   const layer=document.createElement("div");layer.id="jarvis-entry-intro";
   const core=document.createElement("div");core.className="core";core.textContent=icon;
-  const caption=document.createElement("div");caption.className="caption";caption.textContent=(chosen||"JARVIS").replace(/[-_]/g," ");
+  const caption=document.createElement("div");caption.className="caption";caption.textContent=callName?("Olá, "+callName):"Olá";
   layer.append(core,caption);document.body.appendChild(layer);
   setTimeout(()=>{document.body.classList.remove("jarvis-intro-active");layer.classList.add("out");setTimeout(()=>layer.remove(),650)},2650);
  };
