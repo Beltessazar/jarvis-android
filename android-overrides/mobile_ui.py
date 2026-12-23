@@ -156,6 +156,24 @@ if 'id="mobile-hud-bar"' not in s:
 if 'visualViewport.addEventListener("resize", redimensionar)' not in s:
     s = s.replace('window.addEventListener("resize", redimensionar);', 'window.addEventListener("resize", redimensionar);\n  if (window.visualViewport) window.visualViewport.addEventListener("resize", redimensionar);')
 
+
+# Android cold-start: paint the window and WebView dark before HTML/JS finishes loading.
+main = Path("jarvis-android-native/app/src/main/java/com/jarvis/android/MainActivity.kt")
+k = main.read_text(encoding="utf-8")
+k = k.replace(
+    "window.statusBarColor=android.graphics.Color.rgb(3,6,5);window.navigationBarColor=android.graphics.Color.rgb(3,6,5)",
+    "window.statusBarColor=android.graphics.Color.rgb(3,6,5);window.navigationBarColor=android.graphics.Color.rgb(3,6,5);window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.rgb(1,7,7)));window.decorView.setBackgroundColor(android.graphics.Color.rgb(1,7,7))"
+)
+k = k.replace(
+    "web=WebView(this).apply{settings.javaScriptEnabled=true;",
+    "web=WebView(this).apply{setBackgroundColor(android.graphics.Color.rgb(1,7,7));settings.javaScriptEnabled=true;"
+)
+main.write_text(k, encoding="utf-8")
+manifest = Path("jarvis-android-native/app/src/main/AndroidManifest.xml")
+m = manifest.read_text(encoding="utf-8")
+m = m.replace('android:theme="@android:style/Theme.Material.Light.NoActionBar"', 'android:theme="@android:style/Theme.Material.NoActionBar"')
+manifest.write_text(m, encoding="utf-8")
+
 p.write_text(s, encoding="utf-8")
 
 
