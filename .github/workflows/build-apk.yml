@@ -17,8 +17,11 @@ jobs:
       - name: Unpack Android project
         run: unzip -q jarvis-android-cloud-build.zip -d .
 
-      - name: Apply Android microphone and mobile layout fixes
+      - name: Apply Android microphone and conversation fixes
         run: python android-overrides/fix_android.py
+
+      - name: Apply mobile-first visual layout and drawers
+        run: python android-overrides/mobile_ui.py
 
       - uses: actions/setup-java@v4
         with:
