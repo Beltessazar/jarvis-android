@@ -1,0 +1,1 @@
+Mobile drawer navigation only appears after onboarding setup is complete.
