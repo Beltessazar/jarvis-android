@@ -573,3 +573,99 @@ body.jarvis-speaking #visual .core{
 """
     h = h.replace("</body>", refinements + "\n</body>")
 htmlp.write_text(h, encoding="utf-8")
+
+
+# vNext.2: reflect the live onboarding class, lower the status label, and use a bare wide chat chevron.
+htmlp = root / "assets/index.html"
+h = htmlp.read_text(encoding="utf-8")
+if 'id="jarvis-mobile-refinements-vnext2"' not in h:
+    patch = r"""
+<style id="jarvis-mobile-refinements-vnext2">
+@media(max-width:700px){
+  /* The onboarding controller removes .configurando on completion; do not rely on stale boot flags. */
+  body.jarvis-setup-pending #topo #btn-config,
+  body.jarvis-setup-pending #btn-mudo,
+  body.jarvis-setup-pending #jarvis-chat-toggle,
+  body.jarvis-setup-pending #jarvis-chat-drawer{display:none!important}
+  #simples-status{top:calc(50% + 94px)!important}
+  #jarvis-chat-toggle{
+    width:76px!important;
+    height:48px!important;
+    padding:0!important;
+    border:0!important;
+    outline:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    color:var(--primaria)!important;
+    font:700 42px/1 sans-serif!important;
+    letter-spacing:-.12em!important;
+    text-shadow:0 0 12px rgba(65,205,185,.28);
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+  }
+  body.jarvis-chat-open #jarvis-chat-toggle{
+    background:transparent!important;
+    box-shadow:none!important;
+    transform:translateX(-50%) rotate(180deg)!important;
+  }
+}
+</style>
+<script id="jarvis-mobile-refinements-vnext2">
+(function(){
+ const body=document.body, toggle=document.getElementById('jarvis-chat-toggle');
+ const gear=document.getElementById('btn-config'),mic=document.getElementById('btn-mudo');
+ function pending(){
+  /* The actual onboarding shell class is authoritative. Intro animation also stays uncluttered. */
+  return body.classList.contains('configurando')||body.classList.contains('jarvis-intro-active');
+ }
+ function sync(){
+  const hide=pending();
+  body.classList.toggle('jarvis-setup-pending',hide);
+  if(gear)gear.style.pointerEvents=hide?'none':'';
+  if(mic)mic.style.pointerEvents=hide?'none':'';
+  if(!hide){
+   [gear,mic,toggle].forEach(el=>{if(el){el.style.removeProperty('display');el.style.removeProperty('visibility')}});
+  }
+ }
+ sync();
+ const mo=new MutationObserver(sync);
+ mo.observe(body,{attributes:true,attributeFilter:['class']});
+ /* Poll briefly because onboarding may be completed by changing its own controller state. */
+ let checks=0;
+ const timer=setInterval(()=>{sync();if(++checks>80)clearInterval(timer)},250);
+ if(toggle){
+  let y0=0,y1=0,drag=false,swiped=false;
+  const apply=open=>{
+   body.classList.toggle('jarvis-chat-open',open);
+   toggle.textContent=open?'⌄':'⌃';
+   toggle.setAttribute('aria-label',open?'Fechar conversa':'Abrir conversa');
+  };
+  /* One click handler only: stop the older bubble handler to avoid a double toggle. */
+  toggle.addEventListener('click',e=>{
+   e.preventDefault();e.stopImmediatePropagation();
+   if(swiped){swiped=false;return}
+   apply(!body.classList.contains('jarvis-chat-open'));
+  },true);
+  const down=e=>{const p=e.touches?e.touches[0]:e;y0=y1=p.clientY;drag=true;swiped=false};
+  const move=e=>{if(!drag)return;const p=e.touches?e.touches[0]:e;y1=p.clientY;if(Math.abs(y0-y1)>8)swiped=true};
+  const up=()=>{
+   if(!drag)return;drag=false;
+   const d=y0-y1;
+   if(Math.abs(d)>24){apply(d>0);swiped=true;setTimeout(()=>swiped=false,380)}
+  };
+  toggle.addEventListener('touchstart',down,{passive:true});
+  toggle.addEventListener('touchmove',move,{passive:true});
+  toggle.addEventListener('touchend',up,{passive:true});
+  toggle.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')down(e)});
+  toggle.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')move(e)});
+  toggle.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')up()});
+ }
+})();
+</script>
+"""
+    h = h.replace("</body>", patch + "\n</body>")
+htmlp.write_text(h, encoding="utf-8")
