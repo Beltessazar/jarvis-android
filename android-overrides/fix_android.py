@@ -265,3 +265,30 @@ new_boot2 = '''(function(){
 })();'''
 html = html.replace(old_boot2,new_boot2)
 h.write_text(html,encoding='utf-8')
+
+
+# v9: watchdog for speech synthesis so the thinking state cannot get stuck.
+k = p.read_text()
+k = k.replace('private var voiceIntent:Intent?=null', 'private var voiceIntent:Intent?=null\n private var voiceWatchdog:Runnable?=null')
+k = k.replace('  engine.setOnUtteranceProgressListener(object:UtteranceProgressListener(){\n   override fun onStart(id:String?){}\n   override fun onDone(id:String?){runOnUiThread{resumeAfterTurn()}}\n   override fun onError(id:String?){runOnUiThread{resumeAfterTurn()}}\n  })', '''  voiceWatchdog?.let{handler.removeCallbacks(it)}
+  val watchdog=Runnable{if(processingVoice)resumeAfterTurn()}
+  voiceWatchdog=watchdog
+  handler.postDelayed(watchdog,22000)
+  engine.setOnUtteranceProgressListener(object:UtteranceProgressListener(){
+   override fun onStart(id:String?){runOnUiThread{web.evaluateJavascript("window.jarvis && window.jarvis.setState('speaking')",null)}}
+   override fun onDone(id:String?){runOnUiThread{voiceWatchdog?.let{handler.removeCallbacks(it)};resumeAfterTurn()}}
+   override fun onError(id:String?){runOnUiThread{voiceWatchdog?.let{handler.removeCallbacks(it)};resumeAfterTurn()}}
+  })''')
+k = k.replace('  processingVoice=false\n  runOnUiThread{if(micActive)', '  processingVoice=false\n  voiceWatchdog?.let{handler.removeCallbacks(it)}\n  runOnUiThread{if(micActive)')
+p.write_text(k)
+
+h = Path('jarvis-android-native/app/src/main/assets/index.html')
+html = h.read_text(encoding='utf-8')
+html = html.replace('  const result=await api(\'voice_text\',text,history);\n  if(!result||result.ok!==true){if(window.jarvis&&typeof window.jarvis.addLine===\'function\')window.jarvis.addLine(\'sistema\',(result&&result.mensagem)||\'Não consegui responder agora.\');}', '''  try {
+   const result=await api('voice_text',text,history);
+   if(!result||result.ok!==true){if(window.jarvis&&typeof window.jarvis.addLine==='function')window.jarvis.addLine('sistema',(result&&result.mensagem)||'Não consegui responder agora.');}
+  } catch(e) {
+   if(window.jarvis&&typeof window.jarvis.addLine==='function')window.jarvis.addLine('sistema','Falha ao processar sua fala: '+String(e));
+   try{await api('voice_turn_finished')}catch(_){}
+  }''')
+h.write_text(html,encoding='utf-8')
