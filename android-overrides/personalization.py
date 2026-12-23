@@ -1,0 +1,201 @@
+from pathlib import Path
+import xml.etree.ElementTree as ET
+import re
+
+root = Path("jarvis-android-native/app/src/main")
+kt = root / "java/com/jarvis/android/MainActivity.kt"
+s = kt.read_text(encoding="utf-8")
+
+# Native voice selection, preview, and launcher activity-alias switching.
+s = s.replace('import android.content.pm.PackageManager', 'import android.content.pm.PackageManager\nimport android.content.ComponentName\nimport android.speech.tts.Voice')
+s = s.replace('override fun onInit(status:Int){if(status==TextToSpeech.SUCCESS)tts?.language=Locale("pt","BR")}', '''override fun onInit(status:Int){if(status==TextToSpeech.SUCCESS){tts?.language=Locale("pt","BR");applyPersonalVoice()}}''')
+s = s.replace('"estado_config"->state().toString()', '''"personalization_state"->personalizationState().toString()
+    "personalization_save"->savePersonalization(a.optJSONObject(0)?:JSONObject()).toString()
+    "personalization_preview"->{applyPersonalVoice();runOnUiThread{speak("Olá. Esta é a voz selecionada para o Jarvis. Como posso ajudar?")};res(true,"Prévia de voz iniciada.").toString()}
+    "estado_config"->state().toString()''')
+# Include user's saved voice in the existing configuration state.
+s = s.replace('put("voz","Charon");put("nome","");put("fone",false);put("idioma","pt-BR")', 'put("voz",prefs.getString("tts_voice","")?:"");put("nome","");put("fone",false);put("idioma","pt-BR")')
+# Insert helper methods before state().
+if "private fun personalizationState()" not in s:
+    s = s.replace(' private fun state()=JSONObject().apply{', ''' private fun personalizationState()=JSONObject().apply{
+  val voices=JSONArray()
+  val available=try{tts?.voices?.filter{it.locale.language=="pt"}?.sortedWith(compareBy<Voice>{it.locale.country!="BR"}.thenBy{it.name})?:emptyList()}catch(_:Exception){emptyList()}
+  available.forEach{v->voices.put(JSONObject().put("name",v.name).put("label",v.locale.getDisplayName(Locale("pt","BR"))+" · "+v.name.substringAfterLast("-")).put("quality",v.quality).put("network",v.isNetworkConnectionRequired))}
+  put("voices",voices);put("voice",prefs.getString("tts_voice","")?:"")
+  put("rate",prefs.getFloat("tts_rate",1.0f).toDouble());put("pitch",prefs.getFloat("tts_pitch",1.0f).toDouble())
+  put("icon",prefs.getString("launcher_icon","galaxia_cyan_gradient")?:"galaxia_cyan_gradient")
+ }
+ private fun applyPersonalVoice(){
+  val engine=tts?:return
+  val name=prefs.getString("tts_voice","")?:""
+  try{if(name.isNotBlank()){val v=engine.voices?.firstOrNull{it.name==name};if(v!=null)engine.voice=v else engine.language=Locale("pt","BR")}else engine.language=Locale("pt","BR")}catch(_:Exception){engine.language=Locale("pt","BR")}
+  engine.setSpeechRate(prefs.getFloat("tts_rate",1.0f));engine.setPitch(prefs.getFloat("tts_pitch",1.0f))
+ }
+ private fun savePersonalization(v:JSONObject):JSONObject{
+  val icon=v.optString("icon","galaxia_cyan_gradient")
+  val allowed=Regex("^(galaxia|globo|cortex|reator|holograma|mapa|esfera|aura|cerebro|rostos)_(cyan|blue|violet|green|amber|red)_(solid|gradient|halo)$")
+  if(!allowed.matches(icon))return res(false,"Combinação de ícone inválida.")
+  val voice=v.optString("voice","")
+  val rate=v.optDouble("rate",1.0).coerceIn(0.75,1.35).toFloat()
+  val pitch=v.optDouble("pitch",1.0).coerceIn(0.75,1.35).toFloat()
+  prefs.edit().putString("launcher_icon",icon).putString("tts_voice",voice).putFloat("tts_rate",rate).putFloat("tts_pitch",pitch).apply()
+  applyPersonalVoice()
+  try{
+   val pm=packageManager
+   val names=listOf("galaxia","globo","cortex","reator","holograma","mapa","esfera","aura","cerebro","rostos")
+   val colors=listOf("cyan","blue","violet","green","amber","red")
+   val styles=listOf("solid","gradient","halo")
+   for(n in names)for(c in colors)for(st in styles){
+    val id="$packageName.Launcher_${n}_${c}_${st}"
+    pm.setComponentEnabledSetting(ComponentName(this,id),if("${n}_${c}_${st}"==icon)PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,PackageManager.DONT_KILL_APP)
+   }
+  }catch(e:Exception){return res(false,"Preferências de voz salvas, mas não foi possível atualizar o ícone: ${e.message}")}
+  return res(true,"Ícone e voz atualizados. O launcher pode levar alguns segundos para atualizar o ícone.")
+ }
+ private fun state()=JSONObject().apply{''')
+# Ensure every utterance uses the selected voice and speech parameters.
+s = s.replace('private fun speak(s:String){tts?.speak(s,TextToSpeech.QUEUE_FLUSH,null,"jarvis-tts")}', 'private fun speak(s:String){applyPersonalVoice();tts?.speak(s,TextToSpeech.QUEUE_FLUSH,null,"jarvis-tts")}')
+kt.write_text(s, encoding="utf-8")
+
+# Create adaptive launcher icon resources: 10 symbols x 6 palettes x 3 background styles.
+res = root / "res"
+(res / "drawable").mkdir(parents=True, exist_ok=True)
+(res / "mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
+colors = {"cyan":"#56D6C5","blue":"#65A9FF","violet":"#B59BFF","green":"#75D69A","amber":"#FFC36B","red":"#FF8585"}
+symbols = {
+ "galaxia":"M54 10 L61 39 L91 39 L67 57 L76 86 L54 68 L31 86 L40 57 L16 39 L46 39 Z",
+ "globo":"M54 12 A42 42 0 1 0 54 96 A42 42 0 1 0 54 12 M12 54 H96 M54 12 C30 32 30 76 54 96 M54 12 C78 32 78 76 54 96",
+ "cortex":"M25 32 C10 18 30 7 43 20 C56 5 77 16 68 31 C88 28 91 50 75 57 C84 76 62 88 51 73 C35 91 15 73 29 58 C10 53 12 37 25 32 Z",
+ "reator":"M54 10 A44 44 0 1 0 54 98 A44 44 0 1 0 54 10 M54 25 A29 29 0 1 0 54 83 A29 29 0 1 0 54 25 M54 43 A11 11 0 1 0 54 65 A11 11 0 1 0 54 43",
+ "holograma":"M54 9 L94 54 L54 99 L14 54 Z M54 25 L78 54 L54 83 L30 54 Z",
+ "mapa":"M54 96 C42 78 22 58 22 39 A32 32 0 1 1 86 39 C86 58 66 78 54 96 Z M54 27 A12 12 0 1 0 54 51 A12 12 0 1 0 54 27",
+ "esfera":"M54 12 A42 42 0 1 0 54 96 A42 42 0 1 0 54 12 M18 34 C40 48 68 48 90 34 M18 74 C40 60 68 60 90 74",
+ "aura":"M54 9 V29 M54 79 V99 M9 54 H29 M79 54 H99 M22 22 L36 36 M72 72 L86 86 M86 22 L72 36 M36 72 L22 86 M54 37 A17 17 0 1 0 54 71 A17 17 0 1 0 54 37",
+ "cerebro":"M54 18 C35 4 18 22 27 39 C8 51 22 78 41 72 C47 94 66 88 67 72 C90 78 101 51 81 39 C90 22 72 4 54 18 Z M54 19 V83 M30 39 C43 39 43 51 43 58 M78 39 C65 39 65 51 65 58",
+ "rostos":"M25 34 A14 14 0 1 0 25 62 A14 14 0 1 0 25 34 M83 34 A14 14 0 1 0 83 62 A14 14 0 1 0 83 34 M8 89 C10 69 39 69 42 89 M66 89 C69 69 98 69 100 89"
+}
+styles = ["solid","gradient","halo"]
+for sym,path in symbols.items():
+    for color,hexv in colors.items():
+        fg = f'''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+ <path android:fillColor="#00000000" android:strokeColor="{hexv}" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="{path}"/>
+</vector>'''
+        (res/"drawable"/f"ic_{sym}_{color}.xml").write_text(fg,encoding="utf-8")
+for color,hexv in colors.items():
+    dark = "#061312"
+    for style in styles:
+        if style=="solid":
+            bg=f'<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="{dark}"/></shape>'
+        elif style=="gradient":
+            bg=f'<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><gradient android:angle="315" android:startColor="{dark}" android:centerColor="#173B38" android:endColor="{hexv}"/></shape>'
+        else:
+            bg=f'<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><gradient android:type="radial" android:gradientRadius="90" android:centerX="50%" android:centerY="45%" android:startColor="{hexv}" android:centerColor="#102B29" android:endColor="#020808"/></shape>'
+        (res/"drawable"/f"bg_{color}_{style}.xml").write_text(bg,encoding="utf-8")
+        # Keep the adaptive icon background resource names unique.
+        adaptive=f'''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+ <background android:drawable="@drawable/bg_{color}_{style}"/>
+ <foreground android:drawable="@drawable/ic_galaxia_{color}"/>
+ <monochrome android:drawable="@drawable/ic_galaxia_{color}"/>
+</adaptive-icon>'''
+        # Foreground varies per symbol; generated below for each combination.
+        for sym in symbols:
+            adaptive=f'''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+ <background android:drawable="@drawable/bg_{color}_{style}"/>
+ <foreground android:drawable="@drawable/ic_{sym}_{color}"/>
+ <monochrome android:drawable="@drawable/ic_{sym}_{color}"/>
+</adaptive-icon>'''
+            (res/"mipmap-anydpi-v26"/f"ic_{sym}_{color}_{style}.xml").write_text(adaptive,encoding="utf-8")
+
+# Replace the single launcher intent-filter with 180 selectable aliases.
+manifest = root / "AndroidManifest.xml"
+m = manifest.read_text(encoding="utf-8")
+m = re.sub(r'<activity android:name="\.MainActivity" android:exported="true" android:screenOrientation="portrait">\s*<intent-filter>.*?</intent-filter>\s*</activity>',
+           '<activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait"/>', m, flags=re.S)
+aliases=[]
+for sym in symbols:
+    for color in colors:
+        for style in styles:
+            key=f"{sym}_{color}_{style}"
+            enabled="true" if key=="galaxia_cyan_gradient" else "false"
+            aliases.append(f'''<activity-alias android:name=".Launcher_{key}" android:targetActivity=".MainActivity" android:enabled="{enabled}" android:exported="true" android:icon="@mipmap/ic_{key}" android:label="J.A.R.V.I.S."><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>''')
+# aliases refer to generated resources.
+m=m.replace('</application>',"\n" + "\n".join(aliases) + "\n</application>")
+manifest.write_text(m,encoding="utf-8")
+
+# Add a compact personalization screen with live voice preview and launcher icon controls.
+htmlp = root / "assets/index.html"
+h=htmlp.read_text(encoding="utf-8")
+if 'id="jarvis-personalization"' not in h:
+    inject = r"""
+<style id="jarvis-personalization-css">
+#jarvis-personalize-btn{border:1px solid var(--linha);background:rgba(8,25,24,.78);color:var(--primaria);border-radius:9px;padding:8px 10px;font:10px monospace;letter-spacing:.08em}
+#jarvis-personalization{position:fixed;inset:0;z-index:10050;background:rgba(0,5,5,.82);backdrop-filter:blur(16px);display:none;align-items:center;justify-content:center;padding:16px}
+#jarvis-personalization.open{display:flex}
+#jarvis-personalization .sheet{width:min(560px,100%);max-height:88dvh;overflow:auto;background:rgba(4,18,18,.97);border:1px solid var(--primaria);border-radius:16px;padding:18px;color:#d5e9e5;box-shadow:0 20px 70px #000}
+#jarvis-personalization h2{font:13px monospace;letter-spacing:.2em;color:var(--primaria);margin:4px 0 14px}
+#jarvis-personalization label{display:block;font:10px monospace;letter-spacing:.12em;color:#8fb7b0;margin:12px 0 6px}
+#jarvis-personalization select,#jarvis-personalization input{width:100%;background:#071817;color:#d8f4ef;border:1px solid #24534e;border-radius:8px;padding:10px;font:13px sans-serif}
+#jarvis-personalization .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#jarvis-personalization .actions{display:flex;gap:8px;margin-top:16px}
+#jarvis-personalization button{background:#0a2522;color:#c9eee7;border:1px solid #28645c;border-radius:8px;padding:10px 12px}
+#jarvis-personalization .actions button:last-child{background:#12483f;border-color:var(--primaria);flex:1}
+#jarvis-personalization .hint{font:11px sans-serif;color:#82a49e;line-height:1.5;margin-top:8px}
+@media(max-width:700px){#jarvis-personalization .sheet{padding:14px;max-height:92dvh}}
+</style>
+<div id="jarvis-personalization" role="dialog" aria-modal="true" aria-label="Personalização do Jarvis">
+ <div class="sheet">
+  <h2>PERSONALIZAÇÃO DO JARVIS</h2>
+  <div class="grid">
+   <div><label>SÍMBOLO DO ÍCONE</label><select id="jp-symbol"><option value="galaxia">Galáxia ✦</option><option value="globo">Globo ◎</option><option value="cortex">Córtex ⌘</option><option value="reator">Reator ◉</option><option value="holograma">Holograma ◇</option><option value="mapa">Mapa ⌖</option><option value="esfera">Esfera ◌</option><option value="aura">Aura ✧</option><option value="cerebro">Cérebro Ψ</option><option value="rostos">Rostos ◈</option></select></div>
+   <div><label>PALETA DE CORES</label><select id="jp-color"><option value="cyan">Ciano</option><option value="blue">Azul</option><option value="violet">Violeta</option><option value="green">Verde</option><option value="amber">Âmbar</option><option value="red">Vermelho</option></select></div>
+  </div>
+  <label>ESTILO DO FUNDO</label><select id="jp-bg"><option value="solid">Sólido escuro</option><option value="gradient">Degradê tecnológico</option><option value="halo">Halo luminoso</option></select>
+  <h2 style="margin-top:22px">VOZ</h2>
+  <label>VOZ DISPONÍVEL NO APARELHO</label><select id="jp-voice"><option value="">Padrão do Android (Português)</option></select>
+  <div class="grid">
+   <div><label>VELOCIDADE <span id="jp-rate-label">1.00×</span></label><input id="jp-rate" type="range" min="0.75" max="1.35" step="0.05" value="1"></div>
+   <div><label>TONALIDADE <span id="jp-pitch-label">1.00×</span></label><input id="jp-pitch" type="range" min="0.75" max="1.35" step="0.05" value="1"></div>
+  </div>
+  <p class="hint">As vozes exibidas dependem do mecanismo de fala instalado no Android. Se uma voz não aparecer, instale ou baixe vozes adicionais nas configurações de conversão de texto em voz do aparelho.</p>
+  <div class="actions"><button id="jp-preview">Ouvir prévia</button><button id="jp-close">Fechar</button><button id="jp-save">Salvar personalização</button></div>
+  <p class="hint" id="jp-status" aria-live="polite"></p>
+ </div>
+</div>
+<script id="jarvis-personalization-js">
+(function(){
+ const $=id=>document.getElementById(id);
+ const modal=$('jarvis-personalization');
+ const symbols=['galaxia','globo','cortex','reator','holograma','mapa','esfera','aura','cerebro','rostos'];
+ const colors=['cyan','blue','violet','green','amber','red'];
+ const styles=['solid','gradient','halo'];
+ function native(method,args=[]){try{return JSON.parse(AndroidJarvis.invoke(method,JSON.stringify(args))||'{}')}catch(e){return {ok:false,mensagem:String(e)}}}
+ function setStatus(t){$('jp-status').textContent=t||''}
+ function load(){
+  const d=native('personalization_state');
+  const key=d.icon||'galaxia_cyan_gradient',p=key.split('_');
+  $('jp-symbol').value=symbols.includes(p[0])?p[0]:'galaxia';
+  $('jp-color').value=colors.includes(p[1])?p[1]:'cyan';
+  $('jp-bg').value=styles.includes(p[2])?p[2]:'gradient';
+  $('jp-rate').value=d.rate||1;$('jp-pitch').value=d.pitch||1;
+  $('jp-rate-label').textContent=Number($('jp-rate').value).toFixed(2)+'×';
+  $('jp-pitch-label').textContent=Number($('jp-pitch').value).toFixed(2)+'×';
+  const sel=$('jp-voice');sel.innerHTML='<option value="">Padrão do Android (Português)</option>';
+  (d.voices||[]).forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.label+(v.network?' · requer rede':'');sel.appendChild(o)});
+  sel.value=d.voice||'';
+  setStatus((d.voices||[]).length?'Vozes em português encontradas: '+d.voices.length:'Nenhuma voz portuguesa adicional listada; o padrão do Android continuará disponível.');
+ }
+ function open(){load();modal.classList.add('open')}
+ function close(){modal.classList.remove('open')}
+ const btn=document.createElement('button');btn.id='jarvis-personalize-btn';btn.type='button';btn.textContent='✧ PERSONALIZAR';btn.addEventListener('click',open);
+ const top=document.getElementById('topo');if(top)top.appendChild(btn);
+ $('jp-close').addEventListener('click',close);
+ modal.addEventListener('click',e=>{if(e.target===modal)close()});
+ $('jp-rate').addEventListener('input',()=>{$('jp-rate-label').textContent=Number($('jp-rate').value).toFixed(2)+'×'});
+ $('jp-pitch').addEventListener('input',()=>{$('jp-pitch-label').textContent=Number($('jp-pitch').value).toFixed(2)+'×'});
+ $('jp-preview').addEventListener('click',()=>{const d=native('personalization_save',[{icon:$('jp-symbol').value+'_'+$('jp-color').value+'_'+$('jp-bg').value,voice:$('jp-voice').value,rate:Number($('jp-rate').value),pitch:Number($('jp-pitch').value)}]);if(d.ok){native('personalization_preview');setStatus('Reproduzindo prévia...')}else setStatus(d.mensagem||'Não foi possível reproduzir a prévia.')});
+ $('jp-save').addEventListener('click',()=>{const d=native('personalization_save',[{icon:$('jp-symbol').value+'_'+$('jp-color').value+'_'+$('jp-bg').value,voice:$('jp-voice').value,rate:Number($('jp-rate').value),pitch:Number($('jp-pitch').value)}]);setStatus(d.mensagem|| (d.ok?'Salvo.':'Falha ao salvar.'));if(d.ok)setTimeout(close,1800)});
+})();
+</script>
+"""
+    h=h.replace("</body>",inject+"\n</body>")
+htmlp.write_text(h,encoding="utf-8")
