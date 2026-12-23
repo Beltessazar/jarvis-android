@@ -202,3 +202,34 @@ html = html.replace('#painel-conversa { min-height:170px !important; max-height:
 # Ensure restored messages are rendered on launch and the list opens at the newest item.
 html = html.replace('  renderConversa();\n  renderAtividade();', '  renderConversa();\n  el.listaConversa.scrollTop = el.listaConversa.scrollHeight;\n  renderAtividade();')
 h.write_text(html, encoding='utf-8')
+
+
+# Feed the persisted recent dialogue back to Gemini so the saved transcript is usable context.
+k = p.read_text()
+k = k.replace('"voice_text"->answerVoice(a.optString(0)).toString()', '"voice_text"->answerVoice(a.optString(0),a.optString(1)).toString()')
+k = k.replace('private fun answerVoice(text:String):JSONObject{', 'private fun answerVoice(text:String,historyRaw:String=""):JSONObject{')
+old_body = '''   val body=JSONObject().put("contents",JSONArray().put(JSONObject().put("role","user").put("parts",JSONArray().put(JSONObject().put("text",clean)))))
+    .put("generationConfig",JSONObject().put("maxOutputTokens",400).put("temperature",0.7))'''
+new_body = '''   val contents=JSONArray()
+   try {
+    val history=JSONArray(historyRaw)
+    for(i in 0 until history.length()){
+     val item=history.optJSONObject(i)?:continue
+     val who=item.optString("quem")
+     if(who!="voce"&&who!="jarvis")continue
+     val previous=item.optString("texto").trim()
+     if(previous.isNotBlank())contents.put(JSONObject().put("role",if(who=="jarvis")"model" else "user").put("parts",JSONArray().put(JSONObject().put("text",previous))))
+    }
+   }catch(_:Exception){}
+   contents.put(JSONObject().put("role","user").put("parts",JSONArray().put(JSONObject().put("text",clean))))
+   val body=JSONObject().put("contents",contents)
+    .put("generationConfig",JSONObject().put("maxOutputTokens",400).put("temperature",0.7))'''
+k = k.replace(old_body,new_body)
+p.write_text(k)
+
+h = Path('jarvis-android-native/app/src/main/assets/index.html')
+html = h.read_text(encoding='utf-8')
+html = html.replace("  const result=await api('voice_text',text);", """  let history='[]';
+  try { const saved=JSON.parse(localStorage.getItem('jarvis_conversa_v1')||'[]'); history=JSON.stringify(Array.isArray(saved)?saved.slice(-13,-1):[]); } catch(_){}
+  const result=await api('voice_text',text,history);""")
+h.write_text(html,encoding='utf-8')
