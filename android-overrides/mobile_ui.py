@@ -4,7 +4,10 @@ p = Path('jarvis-android-native/app/src/main/assets/index.html')
 s = p.read_text(encoding='utf-8')
 
 start = s.index('  function calcularArea() {')
-end = s.index('\n  function redimensionar() {', start)
+end = s.index('\n  const hudOriginal = '  function modoHud(def) {\n    return def.hud === true ? "true" : def.hud === "minimo" ? "minimo" : "false";\n  }';
+  const hudMobile = '  function modoHud(def) {\n    // Android: manter o desenho original, mas usar a mesma disposição de painéis em todos os visuais.\n    if (def.id === "globo" || def.id === "aura") return "true";\n    return def.hud === true ? "true" : def.hud === "minimo" ? "minimo" : "false";\n  }';
+  if (s.includes(hudOriginal)) s = s.replace(hudOriginal, hudMobile);
+  function redimensionar() {', start)
 new = '''  function calcularArea() {
     const viewport = window.visualViewport;
     const W = Math.max(1, Math.round(viewport ? viewport.width : document.documentElement.clientWidth));
