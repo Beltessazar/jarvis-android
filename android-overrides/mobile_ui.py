@@ -76,14 +76,13 @@ css = r'''
   #mobile-hud-backdrop { display:none; position:fixed; inset:54px 0 0; z-index:40; background:rgba(0,0,0,.28); }
   body[data-mobile-drawer] #mobile-hud-backdrop { display:block; }
   #mobile-hud-bar {
-    display:none; position:fixed; z-index:50; left:10px; right:10px;
+    display:grid; position:fixed; z-index:50; left:10px; right:10px;
     bottom:calc(8px + env(safe-area-inset-bottom)); height:54px;
     grid-template-columns:repeat(3,1fr); gap:8px;
     padding:6px; border:1px solid var(--linha); border-radius:14px;
     background:rgba(4,17,17,.94); box-shadow:0 5px 22px rgba(0,0,0,.35);
     backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
   }
-  body[data-hud="true"] #mobile-hud-bar { display:grid; }
   #mobile-hud-bar button { border-radius:9px; font-size:11px; letter-spacing:.04em; display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; }
   #mobile-hud-bar button[aria-pressed="true"] { border-color:var(--primaria); color:var(--primaria); background:rgba(40,180,160,.10); }
   #mobile-hud-bar svg { width:16px; height:16px; flex:none; }
@@ -126,8 +125,10 @@ markup = r'''
   if(!bar) return;
   const backdrop=document.getElementById('mobile-hud-backdrop');
   const buttons=[...bar.querySelectorAll('[data-mobile-panel]')];
-  function close(){body.removeAttribute('data-mobile-drawer');buttons.forEach(b=>b.setAttribute('aria-pressed','false'));}
+  const hud=document.getElementById('hud-completo');
+  function close(){body.removeAttribute('data-mobile-drawer');buttons.forEach(b=>b.setAttribute('aria-pressed','false'));if(hud)hud.hidden=body.dataset.hud!=='true';}
   function open(which){
+    if(hud)hud.hidden=false;
     if(which==='activity'){
       body.dataset.mobileDrawer='right';
       requestAnimationFrame(()=>{const p=document.getElementById('painel-atividade');if(p)p.scrollIntoView({block:'end',behavior:'smooth'});});
