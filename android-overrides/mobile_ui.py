@@ -76,14 +76,14 @@ css = r'''
   #mobile-hud-backdrop { display:none; position:fixed; inset:54px 0 0; z-index:40; background:rgba(0,0,0,.28); }
   body[data-mobile-drawer] #mobile-hud-backdrop { display:block; }
   #mobile-hud-bar {
-    display:grid; position:fixed; z-index:50; left:10px; right:10px;
+    display:none; position:fixed; z-index:50; left:10px; right:10px;
     bottom:calc(8px + env(safe-area-inset-bottom)); height:54px;
     grid-template-columns:repeat(3,1fr); gap:8px;
     padding:6px; border:1px solid var(--linha); border-radius:14px;
     background:rgba(4,17,17,.94); box-shadow:0 5px 22px rgba(0,0,0,.35);
     backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
   }
-  #mobile-hud-bar button { border-radius:9px; font-size:11px; letter-spacing:.04em; display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; }
+  body[data-hud="true"]:not(.configurando) #mobile-hud-bar { display:grid; }\n  body.configurando #mobile-hud-bar, body.configurando #mobile-hud-backdrop { display:none !important; }\n  #mobile-hud-bar button { border-radius:9px; font-size:11px; letter-spacing:.04em; display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; }
   #mobile-hud-bar button[aria-pressed="true"] { border-color:var(--primaria); color:var(--primaria); background:rgba(40,180,160,.10); }
   #mobile-hud-bar svg { width:16px; height:16px; flex:none; }
   #escolha { padding:calc(14px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom)); }
