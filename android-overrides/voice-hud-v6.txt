@@ -1,0 +1,1 @@
+v6: start listening after onboarding and on app launch; fix mute toggle; same mobile HUD for Globe and Aura while preserving their canvas artwork.
