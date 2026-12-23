@@ -12,7 +12,7 @@ new = r''' private fun startVoice(){
   if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){ActivityCompat.requestPermissions(this,arrayOf(Manifest.permission.RECORD_AUDIO),41);return}
   if(!SpeechRecognizer.isRecognitionAvailable(this)){web.evaluateJavascript("window.jarvis && window.jarvis.addLine('sistema','Reconhecimento de voz indisponível neste aparelho.')",null);return}
   try{speech?.destroy()}catch(_:Exception){}
-  micActive=true
+  micActive=true;processingVoice=false
   val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply{putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);putExtra(RecognizerIntent.EXTRA_LANGUAGE,"pt-BR");putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true);putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1)}
   speech=SpeechRecognizer.createSpeechRecognizer(this).also{ recognizer ->
    recognizer.setRecognitionListener(object:RecognitionListener{
@@ -101,8 +101,7 @@ if 'private fun listenAgain()' not in k:
  }
  private fun resumeAfterTurn(){
   processingVoice=false
-  if(micActive){web.evaluateJavascript("window.jarvis && window.jarvis.setState(\\\'listening\\\')",null);handler.postDelayed({listenAgain()},650)}
-  else web.evaluateJavascript("window.jarvis && window.jarvis.setState(\\\'idle\\\')",null)
+  runOnUiThread{if(micActive){web.evaluateJavascript("window.jarvis && window.jarvis.setState(\\\'listening\\\')",null);handler.postDelayed({listenAgain()},650)}else web.evaluateJavascript("window.jarvis && window.jarvis.setState(\\\'idle\\\')",null)}
  }
  private fun answerVoice(text:String):JSONObject{''')
 k = k.replace('val clean=text.trim();if(clean.isBlank())return res(false,"Não recebi o que você disse.")', 'val clean=text.trim();if(clean.isBlank()){resumeAfterTurn();return res(false,"Não recebi o que você disse.")}')
