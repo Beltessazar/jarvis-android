@@ -1,0 +1,1 @@
+v7: repair speech response lifecycle and state indicator; persist onboarding/preferences/selected visual and 200 conversation entries; make conversation history scrollable.
