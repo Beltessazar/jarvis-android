@@ -157,3 +157,72 @@ if 'visualViewport.addEventListener("resize", redimensionar)' not in s:
     s = s.replace('window.addEventListener("resize", redimensionar);', 'window.addEventListener("resize", redimensionar);\n  if (window.visualViewport) window.visualViewport.addEventListener("resize", redimensionar);')
 
 p.write_text(s, encoding="utf-8")
+
+
+# v9 polish: isolate transcript scrolling, translucent glass panels and a theme-aware intro.
+h = Path('jarvis-android-native/app/src/main/assets/index.html')
+html = h.read_text(encoding='utf-8')
+# Fix a literal escaped newline accidentally emitted by the prior CSS injection.
+html = html.replace('!important; }\\\\n  #lista-conversa', '!important; }\\n  #lista-conversa')
+html = html.replace('!important; }\\n  #lista-conversa', '!important; }\n  #lista-conversa')
+polish = r'''
+<style id="jarvis-v9-polish">
+@media(max-width:700px){
+  /* Only the message list scrolls; the conversation panel title and controls stay put. */
+  #painel-conversa{display:flex!important;flex-direction:column!important;min-height:0!important;max-height:62dvh!important;overflow:hidden!important;flex:1 1 auto!important}
+  #painel-conversa>.rotulo,#painel-conversa>.rodinha,#painel-conversa>canvas{flex:none!important}
+  #lista-conversa{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;justify-content:flex-start!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding:2px 5px 8px 0!important}
+  #hud-completo .coluna{overflow:hidden!important}
+  #hud-completo .coluna .painel{overflow:hidden!important}
+  body[data-mobile-drawer="left"] #hud-completo #col-esq,
+  body[data-mobile-drawer="right"] #hud-completo #col-dir{overflow:hidden!important}
+}
+#hud-completo .painel,.config-cartao,.assist-cartao,#mobile-hud-bar{
+  background:rgba(4,17,17,.56)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(135%)!important;
+  backdrop-filter:blur(18px) saturate(135%)!important;
+  border-color:color-mix(in srgb,var(--primaria) 42%,transparent)!important;
+}
+body[data-mobile-drawer] #hud-completo .coluna{
+  background:rgba(3,13,13,.64)!important;
+  -webkit-backdrop-filter:blur(20px) saturate(135%)!important;
+  backdrop-filter:blur(20px) saturate(135%)!important;
+}
+#jarvis-entry-intro{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:15px;background:radial-gradient(circle at center,rgba(10,40,38,.56),rgba(1,5,6,.94) 68%);opacity:1;transition:opacity .55s ease;pointer-events:all}
+#jarvis-entry-intro.out{opacity:0;pointer-events:none}
+#jarvis-entry-intro .core{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;position:relative;color:var(--primaria);font-size:44px;text-shadow:0 0 24px var(--primaria);animation:jarvisCoreIn .8s cubic-bezier(.2,.8,.2,1) both}
+#jarvis-entry-intro .core:before,#jarvis-entry-intro .core:after{content:"";position:absolute;inset:-13px;border:1px solid var(--primaria);border-radius:50%;opacity:.65;animation:jarvisOrbit 2.1s ease-out infinite}
+#jarvis-entry-intro .core:after{inset:-25px;opacity:.3;animation-delay:.35s}
+#jarvis-entry-intro .caption{font:10px monospace;letter-spacing:.34em;text-transform:uppercase;color:var(--primaria);opacity:0;animation:jarvisFade .45s ease .9s forwards}
+@keyframes jarvisCoreIn{from{opacity:0;transform:scale(.35) rotate(-25deg);filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
+@keyframes jarvisOrbit{0%{transform:scale(.72) rotate(0);opacity:0}35%{opacity:.65}100%{transform:scale(1.18) rotate(120deg);opacity:0}}
+@keyframes jarvisFade{to{opacity:1}}
+body.jarvis-intro-active #topo,body.jarvis-intro-active #hud-completo,body.jarvis-intro-active #mobile-hud-bar,body.jarvis-intro-active #rodape{opacity:0;transform:translateY(8px)}
+#topo,#hud-completo,#mobile-hud-bar,#rodape{transition:opacity .45s ease,transform .45s ease}
+body.jarvis-intro-active #topo{transition-delay:1.95s}
+body.jarvis-intro-active #hud-completo{transition-delay:2.12s}
+body.jarvis-intro-active #mobile-hud-bar{transition-delay:2.3s}
+body.jarvis-intro-active #rodape{transition-delay:2.42s}
+</style>
+<script id="jarvis-v9-entry">
+(function(){
+ const visualMap={galaxia:"✦",globo:"◎",cortex:"⌘",reator:"◉",holograma:"◇",mapa:"⌖",esfera:"◌",aura:"✧",cerebro:"Ψ",rostos:"◈"};
+ let profile={};try{profile=JSON.parse(localStorage.getItem("jarvis_profile_v1")||"{}")}catch(_){}
+ const chosen=profile.visual||"galaxia";
+ const icon=visualMap[chosen]||"✦";
+ const start=()=>{
+  if(document.getElementById("jarvis-entry-intro"))return;
+  document.body.classList.add("jarvis-intro-active");
+  const layer=document.createElement("div");layer.id="jarvis-entry-intro";
+  const core=document.createElement("div");core.className="core";core.textContent=icon;
+  const caption=document.createElement("div");caption.className="caption";caption.textContent=(chosen||"JARVIS").replace(/[-_]/g," ");
+  layer.append(core,caption);document.body.appendChild(layer);
+  setTimeout(()=>{document.body.classList.remove("jarvis-intro-active");layer.classList.add("out");setTimeout(()=>layer.remove(),650)},2650);
+ };
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+})();
+</script>
+'''
+if 'id="jarvis-v9-polish"' not in html:
+    html = html.replace('</body>', polish + '\n</body>')
+h.write_text(html,encoding='utf-8')
