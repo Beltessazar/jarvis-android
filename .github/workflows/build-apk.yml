@@ -23,6 +23,9 @@ jobs:
       - name: Apply mobile-first visual layout and drawers
         run: python android-overrides/mobile_ui.py
 
+      - name: Add icon and voice personalization
+        run: python android-overrides/personalization.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
