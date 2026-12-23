@@ -233,3 +233,35 @@ html = html.replace("  const result=await api('voice_text',text);", """  let his
   try { const saved=JSON.parse(localStorage.getItem('jarvis_conversa_v1')||'[]'); history=JSON.stringify(Array.isArray(saved)?saved.slice(-13,-1):[]); } catch(_){}
   const result=await api('voice_text',text,history);""")
 h.write_text(html,encoding='utf-8')
+
+
+# Upgrade path: older v6 installs already have a key in native preferences; do not show onboarding again.
+k = p.read_text()
+k = k.replace('"permissoes_estado"->JSONObject().put("permissoes",JSONObject()).put("niveis",JSONArray()).put("chaves",JSONArray()).put("sempre_bloqueado",JSONArray()).toString()', '"permissoes_estado"->permissionsState().toString()')
+k = k.replace('put("permissoes",JSONObject())', 'put("permissoes",try{JSONObject(prefs.getString("permissions","{}")?:"{}")}catch(_:Exception){JSONObject()})')
+if 'private fun permissionsState()' not in k:
+    k = k.replace(' private fun state()=JSONObject().apply{', ''' private fun permissionsState()=JSONObject().apply{
+  val saved=try{JSONObject(prefs.getString("permissions","{}")?:"{}")}catch(_:Exception){JSONObject()}
+  put("permissoes",saved);put("niveis",JSONArray());put("chaves",JSONArray());put("sempre_bloqueado",JSONArray())
+ }
+ private fun state()=JSONObject().apply{''')
+p.write_text(k)
+
+h = Path('jarvis-android-native/app/src/main/assets/index.html')
+html = h.read_text(encoding='utf-8')
+old_boot2 = '''(function(){
+ let saved={};try{saved=JSON.parse(localStorage.getItem("jarvis_profile_v1")||"{}")}catch(_){}
+ const done=saved.done===true;
+ const cfg=saved.config&&typeof saved.config==="object"?saved.config:{};
+ window.JARVIS_CONFIG={visual:saved.visual||"galaxia",primeiraVez:!done,info:{},config:Object.assign({configurado:done,tem_chave:done},cfg),precisaConfigurar:!done};
+})();'''
+new_boot2 = '''(function(){
+ let saved={},native={};
+ try{saved=JSON.parse(localStorage.getItem("jarvis_profile_v1")||"{}")}catch(_){}
+ try{if(window.AndroidJarvis)native=JSON.parse(window.AndroidJarvis.invoke("estado_config","[]")||"{}")}catch(_){}
+ const done=saved.done===true||native.configurado===true||native.tem_chave===true;
+ const cfg=saved.config&&typeof saved.config==="object"?saved.config:{};
+ window.JARVIS_CONFIG={visual:saved.visual||native.visual||"galaxia",primeiraVez:!done,info:{},config:Object.assign({},native,{configurado:done,tem_chave:done},cfg),precisaConfigurar:!done};
+})();'''
+html = html.replace(old_boot2,new_boot2)
+h.write_text(html,encoding='utf-8')
