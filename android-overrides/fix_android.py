@@ -149,7 +149,7 @@ html = html.replace(old_boot, new_boot)
 # Persist the onboarding profile only after the six steps have actually completed.
 needle = '    CONFIG.precisaConfigurar = false;'
 save_profile = '''    try {
-      const profile = {done:true, visual:CONFIG.visual || "galaxia", config:{
+      const profile = {done:true, visual:visualEscolhido || CONFIG.visual || "galaxia", config:{
         configurado:true, tem_chave:true, nome:prefs.nome, voz:prefs.voz, fone:prefs.fone,
         idioma:"pt-BR", personalidade:"mordomo", anti_eco:true, cores_painel:"auto"
       }};
@@ -161,7 +161,7 @@ html = html.replace(needle, save_profile + needle)
 needle2 = '      Object.assign(cfgEstado, prefs);'
 save_settings = '''      try {
         const profile = JSON.parse(localStorage.getItem("jarvis_profile_v1") || "{}");
-        profile.done = true; profile.visual = CONFIG.visual || profile.visual || "galaxia";
+        profile.done = true; profile.visual = visualEscolhido || CONFIG.visual || profile.visual || "galaxia";
         profile.config = Object.assign({}, profile.config || {}, cfgEstado, prefs, {configurado:true,tem_chave:true});
         localStorage.setItem("jarvis_profile_v1", JSON.stringify(profile));
       } catch (_) {}
