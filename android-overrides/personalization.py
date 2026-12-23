@@ -199,3 +199,67 @@ if 'id="jarvis-personalization"' not in h:
 """
     h=h.replace("</body>",inject+"\n</body>")
 htmlp.write_text(h,encoding="utf-8")
+
+
+# Use the eight original Gemini voices for both previews and spoken answers.
+# These are Gemini TTS voices, not Android system voices.
+s = kt.read_text(encoding="utf-8")
+s = s.replace('import android.webkit.*', 'import android.webkit.*\\nimport android.media.MediaPlayer')
+s = s.replace('prefs.getString("tts_voice","")?:""', 'prefs.getString("gemini_voice","Charon")?:"Charon"')
+s = s.replace('val voice=v.optString("voice","")', 'val voice=v.optString("voice","Charon")\\n  val validVoices=setOf("Charon","Puck","Kore","Fenrir","Aoede","Leda","Orus","Zephyr")\\n  if(!validVoices.contains(voice))return res(false,"Voz Gemini inválida.")')
+s = s.replace('.putString("tts_voice",voice)', '.putString("gemini_voice",voice)')
+s = s.replace('runOnUiThread{speak("Olá. Esta é a voz selecionada para o Jarvis. Como posso ajudar?")}', 'runOnUiThread{speakGemini("Olá. Esta é a voz selecionada para o Jarvis. Como posso ajudar?")}')
+# Route generated answers through Gemini TTS; Android TTS remains a graceful fallback.
+s = s.replace('speak(resposta)', 'speakGemini(resposta)')
+if "private fun speakGemini(text:String)" not in s:
+    s = s.replace(' private fun speak(s:String){', ''' private fun speakGemini(text:String){
+  val key=prefs.getString("gemini_key","")?:""
+  val voice=prefs.getString("gemini_voice","Charon")?:"Charon"
+  if(key.isBlank()){runOnUiThread{ speak(text) };return}
+  Thread{
+   var player:MediaPlayer?=null
+   try{
+    val body=JSONObject()
+     .put("contents",JSONArray().put(JSONObject().put("role","user").put("parts",JSONArray().put(JSONObject().put("text","Fale em português brasileiro, com tom de mordomo britânico educado, calmo e cordial. Leia exatamente este texto: $text")))))
+     .put("generationConfig",JSONObject().put("responseModalities",JSONArray().put("AUDIO")))
+     .put("speechConfig",JSONObject().put("voiceConfig",JSONObject().put("voice",voice)))
+    val c=(URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key=$key").openConnection() as HttpURLConnection)
+    c.requestMethod="POST";c.connectTimeout=20000;c.readTimeout=45000;c.doOutput=true;c.setRequestProperty("Content-Type","application/json")
+    c.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))}
+    val code=c.responseCode
+    val stream=if(code in 200..299)c.inputStream else c.errorStream
+    val raw=stream.bufferedReader().use{it.readText()}
+    if(code !in 200..299)throw Exception("Gemini TTS HTTP $code")
+    val audio=JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)?.optJSONObject("inlineData")?.optString("data").orEmpty()
+    if(audio.isBlank())throw Exception("Gemini TTS não retornou áudio")
+    val bytes=android.util.Base64.decode(audio,android.util.Base64.DEFAULT)
+    val file=java.io.File(cacheDir,"jarvis-tts.wav")
+    file.writeBytes(bytes)
+    runOnUiThread{
+     try{
+      player=MediaPlayer()
+      player?.setDataSource(file.absolutePath)
+      player?.setOnCompletionListener{mp->try{mp.release()}catch(_:Exception){};resumeAfterTurn()}
+      player?.setOnErrorListener{mp,_,_->try{mp.release()}catch(_:Exception){};speak(text);true}
+      player?.prepareAsync()
+      player?.setOnPreparedListener{mp->web.evaluateJavascript("window.jarvis && window.jarvis.setState('speaking')",null);mp.start()}
+     }catch(e:Exception){try{player?.release()}catch(_:Exception){};speak(text)}
+    }
+   }catch(e:Exception){runOnUiThread{speak(text)}}
+  }.start()
+ }
+ private fun speak(s:String){''')
+kt.write_text(s, encoding="utf-8")
+
+# Replace the Android-native-only voice list with the eight bundled Gemini voice choices.
+h = htmlp.read_text(encoding="utf-8")
+h = h.replace('const sel=$("jp-voice");', 'const sel=$("jp-voice");')
+h = h.replace("const sel=$('jp-voice');sel.innerHTML='<option value=\"\">Padrão do Android (Português)</option>';", """const sel=$('jp-voice');sel.innerHTML='';
+  const gemini=[['Charon','Masculina, grave e calma · padrão'],['Puck','Masculina, animada'],['Kore','Feminina, firme'],['Fenrir','Masculina, empolgada'],['Aoede','Feminina, leve'],['Leda','Feminina, jovem'],['Orus','Masculina, firme'],['Zephyr','Feminina, clara']];
+  const og=document.createElement('optgroup');og.label='VOZES ORIGINAIS GEMINI';
+  gemini.forEach(v=>{const o=document.createElement('option');o.value=v[0];o.textContent=v[0]+' — '+v[1];og.appendChild(o)});sel.appendChild(og);
+  const nativeGroup=document.createElement('optgroup');nativeGroup.label='VOZES DO ANDROID (ALTERNATIVAS)';""")
+h = h.replace("(d.voices||[]).forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.label+(v.network?' · requer rede':'');sel.appendChild(o)});\n  sel.value=d.voice||'';", "(d.voices||[]).forEach(v=>{const o=document.createElement('option');o.value='android:'+v.name;o.textContent=v.label+(v.network?' · requer rede':'');nativeGroup.appendChild(o)});sel.appendChild(nativeGroup);\n  sel.value=d.voice||'Charon';")
+h = h.replace("setStatus((d.voices||[]).length?'Vozes em português encontradas: '+d.voices.length:'Nenhuma voz portuguesa adicional listada; o padrão do Android continuará disponível.');", "setStatus('Oito vozes Gemini originais disponíveis. As vozes do Android aparecem como alternativas.');")
+h = h.replace("native('personalization_preview');setStatus('Reproduzindo prévia...')", "native('personalization_preview');setStatus('Gerando prévia com a voz Gemini escolhida...')")
+htmlp.write_text(h,encoding="utf-8")
