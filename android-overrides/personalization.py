@@ -272,3 +272,86 @@ s = s.replace('val validVoices=setOf("Charon","Puck","Kore","Fenrir","Aoede","Le
 s = s.replace('.putString("gemini_voice",voice)', '.putString("gemini_voice",selectedGemini).putString("tts_voice",selectedAndroid)')
 s = s.replace('  val voice=prefs.getString("gemini_voice","Charon")?:"Charon"\n  if(key.isBlank())', '  val voice=prefs.getString("gemini_voice","Charon")?:"Charon"\n  if((prefs.getString("tts_voice","")?:"").isNotBlank()){runOnUiThread{speak(text)};return}\n  if(key.isBlank())')
 kt.write_text(s, encoding="utf-8")
+
+
+// vNext mobile shell: centered status, settings-only visual controls, floating mic and chat drawer.
+htmlp = root / "assets/index.html"
+h = htmlp.read_text(encoding="utf-8")
+if 'id="jarvis-mobile-shell-vnext"' not in h:
+    shell = r"""
+<style id="jarvis-mobile-shell-vnext">
+@media(max-width:700px){
+  #topo{height:54px!important;padding:0 14px!important;justify-content:space-between!important}
+  #topo #marca{font-size:11px;letter-spacing:.42em}
+  #topo #nome-visual,#topo .separador,#topo #pilula,#topo #aviso-tela,#topo #btn-tela,#topo #btn-trocar{display:none!important}
+  #topo #btn-config{display:flex!important;margin-left:auto!important;width:42px!important;height:42px!important;border-radius:50%!important;align-items:center;justify-content:center;background:rgba(5,24,23,.68)!important;border:1px solid var(--linha)!important}
+  #cena{inset:54px 0 0!important}
+  #hud-completo,#hud-minimo{display:none!important}
+  #hud-simples{display:block!important}
+  #letreiro{bottom:calc(50% + 72px)!important;left:0!important;right:0!important}
+  #letreiro .grande{font-size:22px!important;letter-spacing:.38em!important}
+  #simples-status{top:calc(50% + 62px)!important;bottom:auto!important;left:12px!important;right:12px!important;text-align:center!important;font-size:12px!important;letter-spacing:.2em!important;z-index:4}
+  #simples-legenda{display:none!important}
+  #btn-mudo{position:fixed!important;z-index:80!important;right:clamp(28px,10vw,58px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 104px)!important;width:72px!important;height:72px!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important;background:rgba(12,75,68,.78)!important;border:2px solid var(--primaria)!important;box-shadow:0 0 24px rgba(47,181,168,.22),inset 0 0 18px rgba(47,181,168,.12)!important}
+  #btn-mudo svg{width:29px!important;height:29px!important}
+  #btn-mudo[aria-pressed="true"]{background:rgba(85,30,30,.82)!important;border-color:var(--erro)!important}
+  #jarvis-chat-toggle{position:fixed;z-index:91;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);left:50%;transform:translateX(-50%);width:58px;height:34px;border:1px solid rgba(90,190,175,.36);border-radius:18px;background:rgba(8,28,27,.30);backdrop-filter:blur(14px);color:var(--primaria);font:22px/1 monospace;display:flex;align-items:center;justify-content:center}
+  #jarvis-chat-drawer{position:fixed;z-index:90;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 58px);height:min(42dvh,340px);display:none;flex-direction:column;padding:12px 14px 8px;border:1px solid rgba(80,170,158,.25);border-radius:18px;background:rgba(5,20,20,.32);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 12px 40px rgba(0,0,0,.18);overflow:hidden}
+  body.jarvis-chat-open #jarvis-chat-drawer{display:flex}
+  #jarvis-chat-drawer .chat-caption{font:9px monospace;letter-spacing:.22em;color:var(--primaria);padding:0 2px 8px;flex:none}
+  #jarvis-chat-drawer #lista-conversa{display:flex!important;flex:1!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;flex-direction:column!important;justify-content:flex-start!important;gap:9px!important;margin:0!important;padding:2px 3px 8px!important;list-style:none!important}
+  #jarvis-chat-drawer #lista-conversa li{font-size:13px!important;line-height:1.4!important}
+  #jarvis-chat-drawer #lista-conversa li .quem{font-size:9px!important;letter-spacing:.1em}
+  #mobile-hud-bar,#mobile-hud-backdrop{display:none!important}
+  #btn-tela{display:none!important}
+}
+#jarvis-settings-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 16px}
+#jarvis-settings-shortcuts button{min-height:48px;border:1px solid var(--linha);border-radius:10px;background:rgba(15,54,49,.34);color:var(--texto);font:12px sans-serif;text-align:left;padding:10px 12px}
+#jarvis-settings-shortcuts button:active{border-color:var(--primaria);background:rgba(47,181,168,.12)}
+@media(max-width:700px){
+  .config-cartao{width:calc(100vw - 20px)!important;max-width:none!important;max-height:calc(100dvh - 20px)!important;border-radius:18px!important}
+  .config-cabeca{padding:16px!important}
+  .config-corpo{padding:14px!important}
+  .abas{overflow-x:auto!important;scrollbar-width:none}
+  .config-rodape{padding:10px 14px!important}
+}
+</style>
+<script id="jarvis-mobile-shell-vnext-js">
+(function(){
+ const $=id=>document.getElementById(id);
+ const gear=$('btn-config'),visual=$('btn-trocar'),mic=$('btn-mudo'),chat=$('lista-conversa');
+ if(visual)visual.style.display='none';
+ const capture=$('btn-tela');if(capture)capture.remove();
+ const oldBar=$('mobile-hud-bar');if(oldBar)oldBar.remove();
+ const backdrop=$('mobile-hud-backdrop');if(backdrop)backdrop.remove();
+ if(chat&&!$('jarvis-chat-drawer')){
+  const drawer=document.createElement('section');drawer.id='jarvis-chat-drawer';drawer.setAttribute('aria-label','Histórico da conversa');
+  const caption=document.createElement('div');caption.className='chat-caption';caption.textContent='CONVERSA · JARVIS';
+  const panel=chat.closest('#painel-conversa')||chat;
+  drawer.appendChild(caption);
+  if(panel!==chat){panel.style.display='contents';drawer.appendChild(chat)}else drawer.appendChild(chat);
+  document.body.appendChild(drawer);
+ }
+ if(!$('jarvis-chat-toggle')){
+  const toggle=document.createElement('button');toggle.id='jarvis-chat-toggle';toggle.type='button';toggle.textContent='^';toggle.setAttribute('aria-label','Abrir conversa');
+  toggle.addEventListener('click',()=>{const open=document.body.classList.toggle('jarvis-chat-open');toggle.textContent=open?'⌄':'^';toggle.setAttribute('aria-label',open?'Recolher conversa':'Abrir conversa')});
+  document.body.appendChild(toggle);
+ }
+ // Move the existing visual chooser and personalization shortcut into the real settings card.
+ const cfg=$('config')||document.querySelector('.config-cartao');
+ if(cfg&&!$('jarvis-settings-shortcuts')){
+  const area=cfg.querySelector('.config-corpo')||cfg;
+  const shortcuts=document.createElement('div');shortcuts.id='jarvis-settings-shortcuts';
+  const v=document.createElement('button');v.type='button';v.textContent='✧  Trocar visual';
+  v.addEventListener('click',()=>{if(visual)visual.click()});
+  const p=document.createElement('button');p.type='button';p.textContent='◈  Personalizar ícone e voz';
+  p.addEventListener('click',()=>{const b=$('jarvis-personalize-btn');if(b)b.click()});
+  shortcuts.append(v,p);area.insertBefore(shortcuts,area.firstChild);
+ }
+ // The gear is the only top-level settings action; retain the existing settings behavior.
+ if(gear){gear.setAttribute('aria-label','Configurações');gear.setAttribute('title','Configurações')}
+})();
+</script>
+"""
+    h=h.replace("</body>",shell+"\n</body>")
+htmlp.write_text(h,encoding="utf-8")
