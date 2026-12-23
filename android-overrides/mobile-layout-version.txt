@@ -1,0 +1,2 @@
+Jarvis Android mobile UI patch v4
+Responsive canvas area, original visual modules retained, mobile drawer navigation, two-column visual picker.
