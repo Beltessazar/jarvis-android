@@ -32,6 +32,24 @@ jobs:
       - name: Install Android platform
         run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Align Java and Kotlin targets
+        working-directory: jarvis-android-native
+        run: |
+          cat >> app/build.gradle.kts <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+          kotlin {
+              compilerOptions {
+                  jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+              }
+          }
+          EOF
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
