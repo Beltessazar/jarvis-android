@@ -274,7 +274,7 @@ s = s.replace('  val voice=prefs.getString("gemini_voice","Charon")?:"Charon"\n 
 kt.write_text(s, encoding="utf-8")
 
 
-// vNext mobile shell: centered status, settings-only visual controls, floating mic and chat drawer.
+# vNext mobile shell: centered status, settings-only visual controls, floating mic and chat drawer.
 htmlp = root / "assets/index.html"
 h = htmlp.read_text(encoding="utf-8")
 if 'id="jarvis-mobile-shell-vnext"' not in h:
@@ -357,7 +357,7 @@ if 'id="jarvis-mobile-shell-vnext"' not in h:
 htmlp.write_text(h,encoding="utf-8")
 
 
-// Gesture support and clean mobile-only presentation for the conversation drawer.
+# Gesture support and clean mobile-only presentation for the conversation drawer.
 htmlp = root / "assets/index.html"
 h = htmlp.read_text(encoding="utf-8")
 if 'id="jarvis-chat-gestures-vnext"' not in h:
