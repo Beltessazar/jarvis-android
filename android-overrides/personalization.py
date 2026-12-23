@@ -355,3 +355,54 @@ if 'id="jarvis-mobile-shell-vnext"' not in h:
 """
     h=h.replace("</body>",shell+"\n</body>")
 htmlp.write_text(h,encoding="utf-8")
+
+
+// Gesture support and clean mobile-only presentation for the conversation drawer.
+htmlp = root / "assets/index.html"
+h = htmlp.read_text(encoding="utf-8")
+if 'id="jarvis-chat-gestures-vnext"' not in h:
+    gesture = r"""
+<style id="jarvis-chat-gestures-vnext">
+@media(max-width:700px){
+ #barra-estados,#painel-atividade,#painel-ferramentas,#painel-tempo{display:none!important}
+ #painel-conversa{display:none!important}
+ #jarvis-chat-drawer #lista-conversa{display:flex!important}
+ #jarvis-chat-toggle{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+ #jarvis-chat-drawer{touch-action:pan-y}
+}
+</style>
+<script id="jarvis-chat-gestures-vnext">
+(function(){
+ const drawer=document.getElementById('jarvis-chat-drawer');
+ const toggle=document.getElementById('jarvis-chat-toggle');
+ if(!drawer||!toggle||drawer.dataset.gesturesReady==='1')return;
+ drawer.dataset.gesturesReady='1';
+ let startY=0,lastY=0,dragging=false;
+ function setOpen(open){
+  document.body.classList.toggle('jarvis-chat-open',open);
+  toggle.textContent=open?'⌄':'^';
+  toggle.setAttribute('aria-label',open?'Recolher conversa':'Abrir conversa');
+ }
+ function start(e){const t=e.touches?e.touches[0]:e;startY=t.clientY;lastY=startY;dragging=true}
+ function move(e){if(!dragging)return;const t=e.touches?e.touches[0]:e;lastY=t.clientY}
+ function end(){
+  if(!dragging)return;dragging=false;
+  const delta=startY-lastY;
+  if(delta>28)setOpen(true);
+  else if(delta< -28)setOpen(false);
+ }
+ drawer.addEventListener('touchstart',start,{passive:true});
+ drawer.addEventListener('touchmove',move,{passive:true});
+ drawer.addEventListener('touchend',end,{passive:true});
+ toggle.addEventListener('touchstart',start,{passive:true});
+ toggle.addEventListener('touchmove',move,{passive:true});
+ toggle.addEventListener('touchend',end,{passive:true});
+ // Mouse/pointer support for emulator and accessibility testing.
+ drawer.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')start(e)});
+ drawer.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')move(e)});
+ drawer.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')end()});
+})();
+</script>
+"""
+    h=h.replace("</body>",gesture+"\n</body>")
+htmlp.write_text(h,encoding="utf-8")
