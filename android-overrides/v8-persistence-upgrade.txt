@@ -1,0 +1,1 @@
+v8: preserve existing v6 installs on upgrade; restore saved permission settings from Android private preferences.
