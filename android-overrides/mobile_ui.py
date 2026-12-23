@@ -74,7 +74,7 @@ css = r'''
   }
   #hud-completo .coluna .painel { flex:none; min-height:0; max-height:none; overflow:visible; padding:10px; }
   #painel-conversa { min-height:170px !important; max-height:34dvh !important; }
-  #lista-conversa { min-height:100px; overflow-y:auto; }
+  #painel-conversa { display:flex !important; flex-direction:column !important; min-height:220px !important; max-height:62dvh !important; }\n  #lista-conversa { display:block; flex:1 1 auto; min-height:100px; max-height:100%; overflow-y:auto !important; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
   #lista-atividade { max-height:160px; overflow:auto; }
   #mobile-hud-backdrop { display:none; position:fixed; inset:54px 0 0; z-index:40; background:rgba(0,0,0,.28); }
   body[data-mobile-drawer] #mobile-hud-backdrop { display:block; }
