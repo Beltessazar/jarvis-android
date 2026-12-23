@@ -292,3 +292,33 @@ html = html.replace('  const result=await api(\'voice_text\',text,history);\n  i
    /* ciclo de voz finalizado pelo Android */
   }''')
 h.write_text(html,encoding='utf-8')
+
+
+# vNext.3: suspend continuous recognition whenever the Activity leaves the foreground.
+p = Path('jarvis-android-native/app/src/main/java/com/jarvis/android/MainActivity.kt')
+k = p.read_text(encoding='utf-8')
+if 'private var micShouldResume=false' not in k:
+    k = k.replace('private var micActive=false', 'private var micActive=false\n private var micShouldResume=false')
+old_destroy = 'override fun onDestroy(){micActive=false;handler.removeCallbacksAndMessages(null);try{speech?.destroy()}catch(_:Exception){};web.destroy();tts?.shutdown();super.onDestroy()}'
+new_lifecycle = '''override fun onPause(){
+  if(micActive){
+   micShouldResume=true
+   micActive=false
+   handler.removeCallbacksAndMessages(null)
+   try{speech?.cancel();speech?.destroy()}catch(_:Exception){}
+   speech=null
+   web.evaluateJavascript("window.jarvis && window.jarvis.setMicTeste(0);window.jarvis && window.jarvis.setState('idle')",null)
+  }
+  super.onPause()
+ }
+ override fun onResume(){
+  super.onResume()
+  if(micShouldResume){
+   micShouldResume=false
+   handler.postDelayed({if(!isFinishing)startVoice()},700)
+  }
+ }
+ ''' + old_destroy
+if old_destroy in k and 'override fun onPause(){' not in k:
+    k = k.replace(old_destroy,new_lifecycle)
+p.write_text(k,encoding='utf-8')
