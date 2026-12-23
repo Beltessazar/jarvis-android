@@ -14,8 +14,8 @@ keystore = app / "jarvis-stable-signing.jks"
 keystore.write_bytes(base64.b64decode(data["keystore_base64"]))
 gradle = app / "build.gradle.kts"
 content = gradle.read_text(encoding="utf-8")
-content = content.replace('applicationId = "com.jarvis.android"', 'applicationId = "com.jarvis.android.test"')
-if 'applicationId = "com.jarvis.android.test"' not in content:
+content = content.replace('applicationId = "com.jarvis.android"', 'applicationId = "com.jarvis.android.mobiletest2"')
+if 'applicationId = "com.jarvis.android.mobiletest2"' not in content:
     raise SystemExit("Could not set companion application ID")
 content += """
 \n// Stable signing key is injected by the private GitHub Actions secret.
