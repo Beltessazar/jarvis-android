@@ -26,6 +26,9 @@ jobs:
       - name: Add icon and voice personalization
         run: python android-overrides/personalization.py
 
+      - name: Fix Gemini voice audio playback and catalogue
+        run: python android-overrides/voice_fix.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
