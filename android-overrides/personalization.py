@@ -263,3 +263,12 @@ h = h.replace("(d.voices||[]).forEach(v=>{const o=document.createElement('option
 h = h.replace("setStatus((d.voices||[]).length?'Vozes em português encontradas: '+d.voices.length:'Nenhuma voz portuguesa adicional listada; o padrão do Android continuará disponível.');", "setStatus('Oito vozes Gemini originais disponíveis. As vozes do Android aparecem como alternativas.');")
 h = h.replace("native('personalization_preview');setStatus('Reproduzindo prévia...')", "native('personalization_preview');setStatus('Gerando prévia com a voz Gemini escolhida...')")
 htmlp.write_text(h,encoding="utf-8")
+
+
+# Allow Android-installed Portuguese voices as optional alternatives while keeping Gemini voices first.
+s = kt.read_text(encoding="utf-8")
+s = s.replace('put("voice",prefs.getString("gemini_voice","Charon")?:"Charon")', 'put("voice",if((prefs.getString("tts_voice","")?:"").isNotBlank())"android:"+prefs.getString("tts_voice","") else (prefs.getString("gemini_voice","Charon")?:"Charon"))')
+s = s.replace('val validVoices=setOf("Charon","Puck","Kore","Fenrir","Aoede","Leda","Orus","Zephyr")\\n  if(!validVoices.contains(voice))return res(false,"Voz Gemini inválida.")', 'val validVoices=setOf("Charon","Puck","Kore","Fenrir","Aoede","Leda","Orus","Zephyr")\\n  val androidVoice=voice.startsWith("android:")\\n  if(!androidVoice&&!validVoices.contains(voice))return res(false,"Voz inválida.")\\n  val selectedGemini=if(androidVoice)"Charon" else voice\\n  val selectedAndroid=if(androidVoice)voice.removePrefix("android:") else ""')
+s = s.replace('.putString("gemini_voice",voice)', '.putString("gemini_voice",selectedGemini).putString("tts_voice",selectedAndroid)')
+s = s.replace('  val voice=prefs.getString("gemini_voice","Charon")?:"Charon"\\n  if(key.isBlank())', '  val voice=prefs.getString("gemini_voice","Charon")?:"Charon"\\n  if((prefs.getString("tts_voice","")?:"").isNotBlank()){runOnUiThread{speak(text)};return}\\n  if(key.isBlank())')
+kt.write_text(s, encoding="utf-8")
