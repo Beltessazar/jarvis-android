@@ -49,6 +49,13 @@ new = r''' private fun startVoice(){
 '''
 s = s[:start] + new + s[end:]
 s = s.replace('override fun onDestroy(){web.destroy();tts?.shutdown();super.onDestroy()}', 'override fun onDestroy(){micActive=false;handler.removeCallbacksAndMessages(null);try{speech?.destroy()}catch(_:Exception){};web.destroy();tts?.shutdown();super.onDestroy()}')
+
+# Resume listening on later app launches when onboarding has already saved a Gemini key.
+s = s.replace(
+    'webViewClient=WebViewClient();addJavascriptInterface',
+    'webViewClient=object:WebViewClient(){override fun onPageFinished(view:WebView?,url:String?){super.onPageFinished(view,url);if((prefs.getString("gemini_key","")?:"").isNotBlank())handler.postDelayed({startVoice()},1100)}};addJavascriptInterface'
+)
+
 p.write_text(s)
 
 h = Path('jarvis-android-native/app/src/main/assets/index.html')
