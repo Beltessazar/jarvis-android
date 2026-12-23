@@ -231,7 +231,7 @@ h = Path('jarvis-android-native/app/src/main/assets/index.html')
 html = h.read_text(encoding='utf-8')
 html = html.replace("  const result=await api('voice_text',text);", """  let history='[]';
   try { const saved=JSON.parse(localStorage.getItem('jarvis_conversa_v1')||'[]'); history=JSON.stringify(Array.isArray(saved)?saved.slice(-13,-1):[]); } catch(_){}
-  const result=await api('voice_text',text,history);""")
+  const result=await window.pywebview.api.voice_text(text,history);""")
 h.write_text(html,encoding='utf-8')
 
 
@@ -289,6 +289,6 @@ html = html.replace('  const result=await api(\'voice_text\',text,history);\n  i
    if(!result||result.ok!==true){if(window.jarvis&&typeof window.jarvis.addLine==='function')window.jarvis.addLine('sistema',(result&&result.mensagem)||'Não consegui responder agora.');}
   } catch(e) {
    if(window.jarvis&&typeof window.jarvis.addLine==='function')window.jarvis.addLine('sistema','Falha ao processar sua fala: '+String(e));
-   try{await api('voice_turn_finished')}catch(_){}
+   /* ciclo de voz finalizado pelo Android */
   }''')
 h.write_text(html,encoding='utf-8')
