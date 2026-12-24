@@ -69,13 +69,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
+      - name: Build and name J.A.R.V.I.S. Alpha 1 APK
         working-directory: jarvis-android-native
-        run: gradle :app:assembleDebug
+        run: |
+          gradle :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.1.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Jarvis-Android-debug
-          path: jarvis-android-native/app/build/outputs/apk/debug/app-debug.apk
+          name: J.A.R.V.I.S.Alpha.1
+          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.1.apk
           if-no-files-found: error
           retention-days: 14
