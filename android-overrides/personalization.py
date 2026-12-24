@@ -39,7 +39,7 @@ if "private fun personalizationState()" not in s:
   val selectedAndroid=v.optString("tts_voice",v.optString("android_voice",v.optString("voice",prefs.getString("tts_voice","")?:"")))
   val rate=v.optDouble("rate",1.0).coerceIn(0.75,1.35).toFloat()
   val pitch=v.optDouble("pitch",1.0).coerceIn(0.75,1.35).toFloat()
-  prefs.edit().putString("launcher_icon",icon).putString("tts_voice",voice).putFloat("tts_rate",rate).putFloat("tts_pitch",pitch).apply()
+  prefs.edit().putString("launcher_icon",icon).putString("gemini_voice",selectedGemini).putString("tts_voice",selectedAndroid).putFloat("tts_rate",rate).putFloat("tts_pitch",pitch).apply()
   applyPersonalVoice()
   try{
    val pm=packageManager
