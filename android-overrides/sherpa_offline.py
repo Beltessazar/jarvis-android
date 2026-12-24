@@ -245,6 +245,25 @@ if 'sherpaAsr?.stop()' not in k[k.find('override fun onPause()'):k.find('overrid
     k = k.replace('override fun onPause(){\n  if(micActive){', 'override fun onPause(){\n  if(micActive){\n   sherpaAsr?.stop()')
 main.write_text(k, encoding="utf-8")
 
+# Ensure the lifecycle callback is a member of MainActivity after all rewrites.
+k = main.read_text(encoding="utf-8")
+if "private fun resumeAfterTurn(){" not in k:
+    pos = k.rfind("}")
+    if pos < 0:
+        raise SystemExit("Não foi possível localizar o fechamento de MainActivity.")
+    helper = """
+  private fun resumeAfterTurn(){
+   processingVoice=false
+   runOnUiThread{
+    if(micActive)web.evaluateJavascript("window.jarvis && window.jarvis.setState('listening')",null)
+    else web.evaluateJavascript("window.jarvis && window.jarvis.setState('idle')",null)
+   }
+  }
+
+"""
+    k = k[:pos] + helper + k[pos:]
+main.write_text(k, encoding="utf-8")
+
 # Temporary diagnostic: print generated Kotlin around unresolved compiler locations.
 main = Path("jarvis-android-native/app/src/main/java/com/jarvis/android/MainActivity.kt")
 for i, line in enumerate(main.read_text(encoding="utf-8").splitlines(), 1):
