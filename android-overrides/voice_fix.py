@@ -17,7 +17,7 @@ replacement = r''' private fun speakGemini(text:String){
     val body=JSONObject()
      .put("contents",JSONArray().put(JSONObject().put("role","user").put("parts",JSONArray().put(JSONObject().put("text","Fale em português brasileiro, com tom de mordomo britânico educado, calmo e cordial. Leia exatamente este texto: $text")))))
      .put("generationConfig",JSONObject().put("responseModalities",JSONArray().put("AUDIO")))
-     .put("speechConfig",JSONObject().put("voiceConfig",JSONObject().put("prebuiltVoiceConfig",JSONObject().put("voiceName",voice))))
+     .put("speechConfig",JSONObject().put("voiceConfig",JSONObject().put("voice",voice)))
     val c=(URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key=$key").openConnection() as HttpURLConnection)
     c.requestMethod="POST";c.connectTimeout=20000;c.readTimeout=60000;c.doOutput=true;c.setRequestProperty("Content-Type","application/json")
     c.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))}
@@ -25,19 +25,17 @@ replacement = r''' private fun speakGemini(text:String){
     val stream=if(code in 200..299)c.inputStream else c.errorStream
     val raw=stream.bufferedReader().use{it.readText()}
     if(code !in 200..299)throw Exception("Gemini TTS HTTP $code: ${raw.take(240)}")
-    val part=JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)
-    val audio=part?.optJSONObject("inlineData")?.optString("data").orEmpty()
+    val parts=JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+    var audio=""
+    if(parts!=null)for(i in 0 until parts.length()){
+     val data=parts.optJSONObject(i)?.optJSONObject("inlineData")?.optString("data").orEmpty()
+     if(data.isNotBlank()){audio=data;break}
+    }
     if(audio.isBlank())throw Exception("Gemini não retornou dados de áudio.")
-    val pcm=android.util.Base64.decode(audio,android.util.Base64.DEFAULT)
-    if(pcm.size<2)throw Exception("Áudio recebido está vazio.")
-    val header=java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-    header.put("RIFF".toByteArray(Charsets.US_ASCII));header.putInt(pcm.size+36)
-    header.put("WAVE".toByteArray(Charsets.US_ASCII));header.put("fmt ".toByteArray(Charsets.US_ASCII))
-    header.putInt(16);header.putShort(1.toShort());header.putShort(1.toShort())
-    header.putInt(24000);header.putInt(48000);header.putShort(2.toShort());header.putShort(16.toShort())
-    header.put("data".toByteArray(Charsets.US_ASCII));header.putInt(pcm.size)
+    val wav=android.util.Base64.decode(audio,android.util.Base64.DEFAULT)
+    if(wav.size<44 || String(wav,0,4,Charsets.US_ASCII)!="RIFF" || String(wav,8,4,Charsets.US_ASCII)!="WAVE")throw Exception("Gemini retornou áudio WAV inválido.")
     val file=java.io.File(cacheDir,"jarvis-tts-${System.currentTimeMillis()}.wav")
-    file.writeBytes(header.array()+pcm)
+    file.writeBytes(wav)
     runOnUiThread{
      var player:MediaPlayer?=null
      try{
