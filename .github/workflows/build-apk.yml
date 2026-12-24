@@ -29,6 +29,9 @@ jobs:
       - name: Fix Gemini voice audio playback and catalogue
         run: python android-overrides/voice_fix.py
 
+      - name: Integrate fully offline Sherpa speech recognition
+        run: python android-overrides/sherpa_offline.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
