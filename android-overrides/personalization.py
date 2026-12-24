@@ -11,7 +11,7 @@ s = s.replace('import android.content.pm.PackageManager', 'import android.conten
 s = s.replace('override fun onInit(status:Int){if(status==TextToSpeech.SUCCESS)tts?.language=Locale("pt","BR")}', '''override fun onInit(status:Int){if(status==TextToSpeech.SUCCESS){tts?.language=Locale("pt","BR");applyPersonalVoice()}}''')
 s = s.replace('"estado_config"->state().toString()', '''"personalization_state"->personalizationState().toString()
     "personalization_save"->savePersonalization(a.optJSONObject(0)?:JSONObject()).toString()
-    "personalization_preview"->{applyPersonalVoice();runOnUiThread{speak("Olá. Esta é a voz selecionada para o Jarvis. Como posso ajudar?")};res(true,"Prévia de voz iniciada.").toString()}
+    "personalization_preview"->{val androidVoice=prefs.getString("tts_voice","")?:"";if(androidVoice.isNotBlank())runOnUiThread{speak("Olá. Esta é a voz selecionada para o Jarvis. Como posso ajudar?")}else speakGemini("Olá. Esta é a voz selecionada para o Jarvis. Como posso ajudar?");res(true,"Prévia de voz iniciada.").toString()}
     "estado_config"->state().toString()''')
 # Include user's saved voice in the existing configuration state.
 s = s.replace('put("voz","Charon");put("nome","");put("fone",false);put("idioma","pt-BR")', 'put("voz",prefs.getString("tts_voice","")?:"");put("nome","");put("fone",false);put("idioma","pt-BR")')
@@ -21,7 +21,9 @@ if "private fun personalizationState()" not in s:
   val voices=JSONArray()
   val available=try{tts?.voices?.filter{it.locale.language=="pt"}?.sortedWith(compareBy<Voice>{it.locale.country!="BR"}.thenBy{it.name})?:emptyList()}catch(_:Exception){emptyList()}
   available.forEach{v->voices.put(JSONObject().put("name",v.name).put("label",v.locale.getDisplayName(Locale("pt","BR"))+" · "+v.name.substringAfterLast("-")).put("quality",v.quality).put("network",v.isNetworkConnectionRequired))}
-  put("voices",voices);put("voice",prefs.getString("tts_voice","")?:"")
+  val androidVoice=prefs.getString("tts_voice","")?:""
+  val selected=if(androidVoice.isNotBlank())"android:"+androidVoice else (prefs.getString("gemini_voice","Charon")?:"Charon")
+  put("voices",voices);put("voice",selected)
   put("rate",prefs.getFloat("tts_rate",1.0f).toDouble());put("pitch",prefs.getFloat("tts_pitch",1.0f).toDouble())
   put("icon",prefs.getString("launcher_icon","galaxia_cyan_gradient")?:"galaxia_cyan_gradient")
  }
@@ -35,8 +37,10 @@ if "private fun personalizationState()" not in s:
   val icon=v.optString("icon","galaxia_cyan_gradient")
   val allowed=Regex("^(galaxia|globo|cortex|reator|holograma|mapa|esfera|aura|cerebro|rostos)_(cyan|blue|violet|green|amber|red)_(solid|gradient|halo)$")
   if(!allowed.matches(icon))return res(false,"Combinação de ícone inválida.")
-  val selectedGemini=v.optString("gemini_voice",v.optString("geminiVoice",prefs.getString("gemini_voice","Charon")?:"Charon"))
-  val selectedAndroid=v.optString("tts_voice",v.optString("android_voice",v.optString("voice",prefs.getString("tts_voice","")?:"")))
+  val requestedVoice=v.optString("voice","")
+  val androidVoice=requestedVoice.startsWith("android:")
+  val selectedGemini=if(androidVoice)(prefs.getString("gemini_voice","Charon")?:"Charon") else if(requestedVoice.isNotBlank())requestedVoice else v.optString("gemini_voice",v.optString("geminiVoice",prefs.getString("gemini_voice","Charon")?:"Charon"))
+  val selectedAndroid=if(androidVoice)requestedVoice.removePrefix("android:") else v.optString("tts_voice",v.optString("android_voice",""))
   val rate=v.optDouble("rate",1.0).coerceIn(0.75,1.35).toFloat()
   val pitch=v.optDouble("pitch",1.0).coerceIn(0.75,1.35).toFloat()
   prefs.edit().putString("launcher_icon",icon).putString("gemini_voice",selectedGemini).putString("tts_voice",selectedAndroid).putFloat("tts_rate",rate).putFloat("tts_pitch",pitch).apply()
