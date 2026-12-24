@@ -174,7 +174,52 @@ m = manifest.read_text(encoding="utf-8")
 m = m.replace('android:theme="@android:style/Theme.Material.Light.NoActionBar"', 'android:theme="@android:style/Theme.Material.NoActionBar"')
 manifest.write_text(m, encoding="utf-8")
 
+
 p.write_text(s, encoding="utf-8")
+
+# v1: make the final onboarding action idempotent and always dismiss its overlay.
+p = Path("jarvis-android-native/app/src/main/assets/index.html")
+s = p.read_text(encoding="utf-8")
+if 'id="jarvis-alpha1-onboarding-finish"' not in s:
+    patch = r"""
+<style id="jarvis-alpha1-onboarding-finish">
+body.jarvis-setup-complete #assistente,
+body.jarvis-setup-complete .assistente,
+body.jarvis-setup-complete .assist-overlay,
+body.jarvis-setup-complete #assistente-inicial { display:none!important; pointer-events:none!important; }
+</style>
+<script id="jarvis-alpha1-onboarding-finish">
+(function(){
+  const done=()=>{
+    try{
+      const profile=JSON.parse(localStorage.getItem('jarvis_profile_v1')||'{}');
+      profile.done=true; profile.config=Object.assign({},profile.config||{},{configurado:true,tem_chave:true});
+      localStorage.setItem('jarvis_profile_v1',JSON.stringify(profile));
+    }catch(_){}
+    if(window.JARVIS_CONFIG){window.JARVIS_CONFIG.precisaConfigurar=false;window.JARVIS_CONFIG.primeiraVez=false;window.JARVIS_CONFIG.config=Object.assign({},window.JARVIS_CONFIG.config||{},{configurado:true,tem_chave:true});}
+    document.body.classList.add('jarvis-setup-complete');
+    document.body.classList.remove('configurando','jarvis-intro-active','jarvis-setup-pending');
+    ['assistente','assistente-inicial'].forEach(id=>{const e=document.getElementById(id);if(e){e.hidden=true;e.style.display='none';}});
+    const card=document.querySelector('.assist-cartao');
+    if(card){let p=card;for(let i=0;i<5&&p.parentElement;i++,p=p.parentElement){if(p.id==='assistente'||p.classList.contains('assistente')||p.classList.contains('assist-overlay')){p.hidden=true;p.style.display='none';break;}}}
+    try{if(window.AndroidJarvis)window.AndroidJarvis.invoke('concluir_configuracao','[]');}catch(_){}
+    try{if(window.jarvis&&window.jarvis.setState)window.jarvis.setState('listening');}catch(_){}
+  };
+  document.addEventListener('click',function(e){
+    const b=e.target&&e.target.closest?e.target.closest('button,[role="button"]'):null;
+    if(!b)return;
+    const label=(b.innerText||b.textContent||'').replace(/\s+/g,' ').trim().toLowerCase();
+    if(label.includes('começar a usar')||label.includes('comecar a usar')){
+      setTimeout(done,120);
+    }
+  },true);
+  if(window.JARVIS_CONFIG&&window.JARVIS_CONFIG.precisaConfigurar===false)document.body.classList.add('jarvis-setup-complete');
+})();
+</script>
+"""
+    s=s.replace("</body>",patch+"\\n</body>")
+p.write_text(s,encoding="utf-8")
+
 
 
 # v9 polish: isolate transcript scrolling, translucent glass panels and a theme-aware intro.
