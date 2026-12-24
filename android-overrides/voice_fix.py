@@ -16,8 +16,7 @@ replacement = r''' private fun speakGemini(text:String){
    try{
     val body=JSONObject()
      .put("contents",JSONArray().put(JSONObject().put("role","user").put("parts",JSONArray().put(JSONObject().put("text","Fale em português brasileiro, com tom de mordomo britânico educado, calmo e cordial. Leia exatamente este texto: $text")))))
-     .put("generationConfig",JSONObject().put("responseModalities",JSONArray().put("AUDIO")))
-     .put("speechConfig",JSONObject().put("voiceConfig",JSONObject().put("voice",voice)))
+     .put("generationConfig",JSONObject().put("responseModalities",JSONArray().put("AUDIO")).put("speechConfig",JSONObject().put("voiceConfig",JSONObject().put("voice",voice))))
     val c=(URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key=$key").openConnection() as HttpURLConnection)
     c.requestMethod="POST";c.connectTimeout=20000;c.readTimeout=60000;c.doOutput=true;c.setRequestProperty("Content-Type","application/json")
     c.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))}
