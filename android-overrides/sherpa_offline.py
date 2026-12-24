@@ -16,7 +16,7 @@ if "https://jitpack.io" not in ss:
     if re.search(pattern, ss):
         ss = re.sub(pattern, lambda _m: replacement, ss, count=1)
     else:
-        ss += "\\n\\n" + replacement + "\\n"
+        ss += "\n\n" + replacement + "\n"
 settings.write_text(ss, encoding="utf-8")
 
 gradle = Path("jarvis-android-native/app/build.gradle.kts")
