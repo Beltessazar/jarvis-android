@@ -226,3 +226,9 @@ k = k.replace('try{speech?.destroy()}catch(_:Exception){};web.destroy()', 'try{s
 if 'sherpaAsr?.stop()' not in k[k.find('override fun onPause()'):k.find('override fun onResume()')]:
     k = k.replace('override fun onPause(){\n  if(micActive){', 'override fun onPause(){\n  if(micActive){\n   sherpaAsr?.stop()')
 main.write_text(k, encoding="utf-8")
+
+# Temporary diagnostic: print generated Kotlin around unresolved compiler locations.
+main = Path("jarvis-android-native/app/src/main/java/com/jarvis/android/MainActivity.kt")
+for i, line in enumerate(main.read_text(encoding="utf-8").splitlines(), 1):
+    if 95 <= i <= 112 or 138 <= i <= 210:
+        print(f"MAINACTIVITY:{i}: {line}")
