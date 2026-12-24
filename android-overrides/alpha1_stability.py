@@ -15,7 +15,7 @@ patch = r"""
     try{
       const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
       const remove=[];let n;
-      while((n=walker.nextNode())) if((n.nodeValue||"").trim()==="\\\\n") remove.push(n);
+      while((n=walker.nextNode())) if((n.nodeValue||"").trim()==="\\n") remove.push(n);
       remove.forEach(n=>n.parentNode&&n.parentNode.removeChild(n));
     }catch(_){}
   }
