@@ -6,7 +6,7 @@ settings = Path("jarvis-android-native/settings.gradle.kts")
 ss = settings.read_text(encoding="utf-8")
 if "https://jitpack.io" not in ss:
     if "dependencyResolutionManagement" in ss:
-        ss = re.sub(r"(repositories\\s*\\{)", r"\\1\\n        maven { url = uri(\"https://jitpack.io\") }", ss, count=1)
+        ss = re.sub(r"(dependencyResolutionManagement\\s*\\{[\\s\\S]*?repositories\\s*\\{)", r"\\1\\n            maven { url = uri(\"https://jitpack.io\") }", ss, count=1)
     else:
         ss += '\n dependencyResolutionManagement { repositories { google(); mavenCentral(); maven { url = uri("https://jitpack.io") } } }\n'
 settings.write_text(ss, encoding="utf-8")
@@ -14,7 +14,7 @@ settings.write_text(ss, encoding="utf-8")
 gradle = Path("jarvis-android-native/app/build.gradle.kts")
 g = gradle.read_text(encoding="utf-8")
 if "com.github.k2-fsa.sherpa-onnx:sherpa-onnx" not in g:
-    g = g.replace("dependencies {", 'dependencies {\\n    implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v1.13.5")', 1)
+    g = g.replace("dependencies {", 'dependencies {\\n    implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4")', 1)
 gradle.write_text(g, encoding="utf-8")
 
 # A first-run, resumable download of the multilingual INT8 Whisper Tiny model.
