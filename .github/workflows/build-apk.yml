@@ -32,7 +32,7 @@ jobs:
       - name: Integrate fully offline Sherpa speech recognition
         run: python android-overrides/sherpa_offline.py
 
-      - name: Stabilize Alpha 1 onboarding and audio response
+      - name: Fix Alpha 1 onboarding completion, newline artifact and voice selection
         run: python android-overrides/alpha1_stability.py
 
       - uses: actions/setup-java@v4
@@ -72,15 +72,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build and name J.A.R.V.I.S. Alpha 1 APK
+      - name: Build and name J.A.R.V.I.S. Alpha 1.1 APK
         working-directory: jarvis-android-native
         run: |
           gradle :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.1.1.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: J.A.R.V.I.S.Alpha.1
+          name: J.A.R.V.I.S.Alpha.1.1
           path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.1.apk
           if-no-files-found: error
           retention-days: 14
