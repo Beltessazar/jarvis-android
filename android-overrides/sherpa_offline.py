@@ -185,6 +185,24 @@ class SherpaOfflineAsr(private val context: Context, private val onText: (String
 }
 ''', encoding="utf-8")
 
+# Keep the existing Gemini/TTS turn lifecycle working with the continuous Sherpa mic.
+main = Path("jarvis-android-native/app/src/main/java/com/jarvis/android/MainActivity.kt")
+k = main.read_text(encoding="utf-8")
+if "private fun resumeAfterTurn()" not in k:
+    marker = " private fun speakGemini(text:String){"
+    helper = """ private fun resumeAfterTurn(){
+  processingVoice=false
+  runOnUiThread{
+   if(micActive)web.evaluateJavascript("window.jarvis && window.jarvis.setState('listening')",null)
+   else web.evaluateJavascript("window.jarvis && window.jarvis.setState('idle')",null)
+  }
+ }
+"""
+    if marker not in k:
+        raise SystemExit("Não foi possível localizar speakGemini para inserir resumeAfterTurn.")
+    k = k.replace(marker, helper + marker, 1)
+main.write_text(k, encoding="utf-8")
+
 # Replace the Android SpeechRecognizer path with Sherpa. Keep the existing JS bridge
 # so the Gemini conversation pipeline and selected TTS remain unchanged.
 main = Path("jarvis-android-native/app/src/main/java/com/jarvis/android/MainActivity.kt")
