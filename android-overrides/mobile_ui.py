@@ -186,7 +186,10 @@ if 'id="jarvis-alpha1-onboarding-finish"' not in s:
 body.jarvis-setup-complete #assistente,
 body.jarvis-setup-complete .assistente,
 body.jarvis-setup-complete .assist-overlay,
-body.jarvis-setup-complete #assistente-inicial { display:none!important; pointer-events:none!important; }
+body.jarvis-setup-complete #assistente-inicial,
+body.jarvis-setup-complete .assist-cartao { display:none!important; visibility:hidden!important; opacity:0!important; pointer-events:none!important; }
+body.jarvis-setup-complete .assist-overlay,
+body.jarvis-setup-complete .assistente { display:none!important; visibility:hidden!important; pointer-events:none!important; }
 </style>
 <script id="jarvis-alpha1-onboarding-finish">
 (function(){
@@ -201,9 +204,9 @@ body.jarvis-setup-complete #assistente-inicial { display:none!important; pointer
     document.body.classList.remove('configurando','jarvis-intro-active','jarvis-setup-pending');
     ['assistente','assistente-inicial'].forEach(id=>{const e=document.getElementById(id);if(e){e.hidden=true;e.style.display='none';}});
     const card=document.querySelector('.assist-cartao');
-    if(card){let p=card;for(let i=0;i<5&&p.parentElement;i++,p=p.parentElement){if(p.id==='assistente'||p.classList.contains('assistente')||p.classList.contains('assist-overlay')){p.hidden=true;p.style.display='none';break;}}}
+    if(card){card.hidden=true;card.style.cssText+=';display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important';let p=card;for(let i=0;i<5&&p.parentElement;i++,p=p.parentElement){if(p.id==='assistente'||p.classList.contains('assistente')||p.classList.contains('assist-overlay')){p.hidden=true;p.style.display='none';break;}}}
     try{if(window.AndroidJarvis)window.AndroidJarvis.invoke('concluir_configuracao','[]');}catch(_){}
-    try{if(window.jarvis&&window.jarvis.setState)window.jarvis.setState('listening');}catch(_){}
+    try{document.documentElement.classList.add('jarvis-ready');}catch(_){};try{if(window.jarvis&&window.jarvis.setState)window.jarvis.setState('listening');}catch(_){}
   };
   document.addEventListener('click',function(e){
     const b=e.target&&e.target.closest?e.target.closest('button,[role="button"]'):null;
