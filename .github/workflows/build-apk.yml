@@ -32,6 +32,9 @@ jobs:
       - name: Integrate fully offline Sherpa speech recognition
         run: python android-overrides/sherpa_offline.py
 
+      - name: Stabilize Alpha 1 onboarding and audio response
+        run: python android-overrides/alpha1_stability.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
