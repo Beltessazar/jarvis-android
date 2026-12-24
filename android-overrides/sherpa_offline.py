@@ -270,8 +270,7 @@ k = main.read_text(encoding="utf-8")
 old_dispatch = '"voice_text"->answerVoice(a.optString(0),a.optString(1)).toString()'
 new_dispatch = '"voice_text"->{answerVoiceAsync(a.optString(0),a.optString(1));res(true,"Resposta em processamento.").toString()}'
 k = k.replace(old_dispatch, new_dispatch)
-k = k.replace('web.evaluateJavascript("window.jarvis && window.jarvis.addLine(\\'jarvis\\',${JSONObject.quote(resposta)})",null);speak(resposta)',
-              'web.evaluateJavascript("window.jarvis && window.jarvis.addLine(\\'jarvis\\',${JSONObject.quote(resposta)})",null);speakGemini(resposta)')
+k = k.replace("speak(resposta)", "speakGemini(resposta)")
 if "private fun answerVoiceAsync(" not in k:
     marker = "private fun resumeAfterTurn(){"
     helper = """  private fun answerVoiceAsync(text:String,historyRaw:String){
@@ -293,9 +292,6 @@ if "private fun answerVoiceAsync(" not in k:
     if marker not in k:
         raise SystemExit("Não foi possível inserir o processamento assíncrono antes de resumeAfterTurn.")
     k = k.replace(marker, helper + marker, 1)
-# On missing Gemini credentials, still speak with the installed Android voice.
-k = k.replace('if(key.isBlank()){runOnUiThread{web.evaluateJavascript("window.jarvis && window.jarvis.addLine(\\'sistema\\',\\'Configure a chave Gemini para usar esta voz.\\')",null);resumeAfterTurn()};return}',
-              'if(key.isBlank()){runOnUiThread{web.evaluateJavascript("window.jarvis && window.jarvis.addLine(\\'sistema\\',\\'Chave Gemini ausente; usando voz local.\\')",null);speak(text)};return}')
 main.write_text(k, encoding="utf-8")
 
 # Ensure the lifecycle callback is a member of MainActivity after all rewrites.
