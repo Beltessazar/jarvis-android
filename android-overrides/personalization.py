@@ -206,7 +206,7 @@ htmlp.write_text(h,encoding="utf-8")
 s = kt.read_text(encoding="utf-8")
 s = s.replace('import android.webkit.*', 'import android.webkit.*\nimport android.media.MediaPlayer')
 s = s.replace('prefs.getString("tts_voice","")?:""', 'prefs.getString("gemini_voice","Charon")?:"Charon"')
-s = s.replace('val voice=v.optString("voice","")', 'val voice=v.optString("voice","Charon")\n  val validVoices=setOf("Charon","Puck","Kore","Fenrir","Aoede","Leda","Orus","Zephyr")\n  if(!validVoices.contains(voice))return res(false,"Voz Gemini inválida.")')
+s = s.replace('val voice=v.optString("voice","")', 'val voice=v.optString("voice","Charon")\n  val validVoices=setOf("Achernar","Achird","Algenib","Algieba","Alnilam","Aoede","Autonoe","Callirrhoe","Charon","Despina","Enceladus","Erinome","Fenrir","Gacrux","Iapetus","Kore","Laomedeia","Leda","Orus","Puck","Pulcherrima","Rasalgethi","Sadachbia","Sadaltager","Schedar","Sulafat","Umbriel","Vindemiatrix","Zephyr","Zubenelgenubi")\n  if(!validVoices.contains(voice))return res(false,"Voz Gemini inválida.")')
 s = s.replace('.putString("tts_voice",voice)', '.putString("gemini_voice",voice)')
 s = s.replace('runOnUiThread{speak("Olá. Esta é a voz selecionada para o Jarvis. Como posso ajudar?")}', 'runOnUiThread{speakGemini("Olá. Esta é a voz selecionada para o Jarvis. Como posso ajudar?")}')
 # Route generated answers through Gemini TTS; Android TTS remains a graceful fallback.
