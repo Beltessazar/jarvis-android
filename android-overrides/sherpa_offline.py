@@ -8,7 +8,7 @@ if "https://jitpack.io" not in ss:
     if "dependencyResolutionManagement" in ss:
         ss = re.sub(r"(dependencyResolutionManagement\s*\{[\s\S]*?repositories\s*\{)", r'\1\n            maven { url = uri("https://jitpack.io") }', ss, count=1)
     else:
-        ss += '\n dependencyResolutionManagement { repositories { google(); mavenCentral(); maven { url = uri("https://jitpack.io") } } }\n'
+        ss += '\n\ndependencyResolutionManagement {\n    repositories {\n        google()\n        mavenCentral()\n        maven { url = uri("https://jitpack.io") }\n    }\n}\n'
 settings.write_text(ss, encoding="utf-8")
 
 gradle = Path("jarvis-android-native/app/build.gradle.kts")
