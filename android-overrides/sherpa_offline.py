@@ -43,6 +43,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.Executors
 import kotlin.concurrent.thread
 import kotlin.math.sqrt
 
@@ -62,6 +63,9 @@ class SherpaOfflineAsr(private val context: Context, private val onText: (String
         )
     }
     private val running = AtomicBoolean(false)
+    private val decoding = AtomicBoolean(false)
+    private val decoder = Executors.newSingleThreadExecutor()
+    @Volatile private var lastLevelAt = 0L
     @Volatile private var recorder: AudioRecord? = null
     @Volatile private var worker: Thread? = null
     @Volatile private var recognizer: OfflineRecognizer? = null
@@ -139,7 +143,12 @@ class SherpaOfflineAsr(private val context: Context, private val onText: (String
                 var energy = 0.0
                 for (i in 0 until n) { val v = chunk[i].toInt(); energy += v.toDouble() * v.toDouble() }
                 val rms = sqrt(energy / n).toFloat()
-                onLevel(((rms - 180f) / 3500f).coerceIn(0f, 1f))
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - lastLevelAt >= 120L) {
+                    lastLevelAt = now
+                    val level = ((rms - 180f) / 3500f).coerceIn(0f, 1f)
+                    onLevel(level)
+                }
                 val voiced = rms > 420f
                 if (voiced) { speechStarted = true; silenceSamples = 0; voicedSamples += n }
                 else if (speechStarted) silenceSamples += n
@@ -148,7 +157,11 @@ class SherpaOfflineAsr(private val context: Context, private val onText: (String
                     val audio = utterance.toFloatArray()
                     utterance.clear()
                     speechStarted = false; silenceSamples = 0
-                    if (voicedSamples >= RATE / 3) decode(audio)
+                    if (voicedSamples >= RATE / 3 && decoding.compareAndSet(false, true)) {
+                        decoder.execute {
+                            try { decode(audio) } finally { decoding.set(false) }
+                        }
+                    }
                     voicedSamples = 0
                 }
             }
@@ -181,7 +194,12 @@ class SherpaOfflineAsr(private val context: Context, private val onText: (String
         onLevel(0f)
         onState("Escuta pausada")
     }
-    fun close() { stop(); try { recognizer?.release() } catch (_: Exception) {}; recognizer = null }
+    fun close() {
+        stop()
+        try { decoder.shutdownNow() } catch (_: Exception) {}
+        try { recognizer?.release() } catch (_: Exception) {}
+        recognizer = null
+    }
 }
 ''', encoding="utf-8")
 
