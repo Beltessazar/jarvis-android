@@ -64,7 +64,7 @@ class SherpaOfflineAsr(private val context: Context, private val onText: (String
     }
     private val running = AtomicBoolean(false)
     private val decoding = AtomicBoolean(false)
-    private val decoder = Executors.newSingleThreadExecutor()
+    private val decoder = Executors.newSingleThreadExecutor { task -> Thread(task, "sherpa-asr-decode").apply { isDaemon = true; priority = Thread.MIN_PRIORITY } }
     @Volatile private var lastLevelAt = 0L
     @Volatile private var recorder: AudioRecord? = null
     @Volatile private var worker: Thread? = null
@@ -103,7 +103,7 @@ class SherpaOfflineAsr(private val context: Context, private val onText: (String
                             language = "pt", task = "transcribe"
                         ),
                         tokens = File(modelDir, "tiny-tokens.txt").absolutePath,
-                        numThreads = 4, debug = false, modelType = "whisper"
+                        numThreads = 2, debug = false, modelType = "whisper"
                     )
                 )
                 recognizer = OfflineRecognizer(config = config)
@@ -144,7 +144,7 @@ class SherpaOfflineAsr(private val context: Context, private val onText: (String
                 for (i in 0 until n) { val v = chunk[i].toInt(); energy += v.toDouble() * v.toDouble() }
                 val rms = sqrt(energy / n).toFloat()
                 val now = android.os.SystemClock.elapsedRealtime()
-                if (now - lastLevelAt >= 120L) {
+                if (now - lastLevelAt >= 250L) {
                     lastLevelAt = now
                     val level = ((rms - 180f) / 3500f).coerceIn(0f, 1f)
                     onLevel(level)
@@ -171,6 +171,7 @@ class SherpaOfflineAsr(private val context: Context, private val onText: (String
     }
 
     private fun decode(samples: FloatArray) {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
         try {
             onState("Processando fala localmente…")
             val r = recognizer ?: return
