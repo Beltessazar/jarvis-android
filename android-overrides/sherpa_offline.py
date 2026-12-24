@@ -272,7 +272,7 @@ new_dispatch = '"voice_text"->{answerVoiceAsync(a.optString(0),a.optString(1));r
 k = k.replace(old_dispatch, new_dispatch)
 k = k.replace("speak(resposta)", "speakGemini(resposta)")
 if "private fun answerVoiceAsync(" not in k:
-    marker = "private fun resumeAfterTurn(){"
+    marker = "private fun answerVoice("
     helper = """  private fun answerVoiceAsync(text:String,historyRaw:String){
    Thread({
     try{
@@ -290,7 +290,7 @@ if "private fun answerVoiceAsync(" not in k:
 
 """
     if marker not in k:
-        raise SystemExit("Não foi possível inserir o processamento assíncrono antes de resumeAfterTurn.")
+        raise SystemExit("Não foi possível inserir o processamento assíncrono antes de answerVoice.")
     k = k.replace(marker, helper + marker, 1)
 main.write_text(k, encoding="utf-8")
 
