@@ -5,10 +5,18 @@ import re
 settings = Path("jarvis-android-native/settings.gradle.kts")
 ss = settings.read_text(encoding="utf-8")
 if "https://jitpack.io" not in ss:
-    if "dependencyResolutionManagement" in ss:
-        ss = re.sub(r"(dependencyResolutionManagement\s*\{[\s\S]*?repositories\s*\{)", r'\1\n            maven { url = uri("https://jitpack.io") }', ss, count=1)
+    pattern = r"dependencyResolutionManagement\\s*\\{\\s*repositories\\s*\\{[^}]*\\}\\s*\\}"
+    replacement = """dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://jitpack.io") }
+    }
+}"""
+    if re.search(pattern, ss):
+        ss = re.sub(pattern, lambda _m: replacement, ss, count=1)
     else:
-        ss += '\n\ndependencyResolutionManagement {\n    repositories {\n        google()\n        mavenCentral()\n        maven { url = uri("https://jitpack.io") }\n    }\n}\n'
+        ss += "\\n\\n" + replacement + "\\n"
 settings.write_text(ss, encoding="utf-8")
 
 gradle = Path("jarvis-android-native/app/build.gradle.kts")
