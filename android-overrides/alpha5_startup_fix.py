@@ -116,8 +116,8 @@ if "private fun startVoice(){\n  if(micActive)return" not in k:
 k = k.replace("override fun onPause(){\n  if(micActive){",
               "override fun onPause(){\n  if(micActive){\n   processingVoice=false")
 
-// If the model or microphone cannot initialize, clear the active flag so the
-// user can retry instead of leaving the mic button permanently latched.
+# If the model or microphone cannot initialize, clear the active flag so the
+# user can retry instead of leaving the mic button permanently latched.
 k = k.replace(
     "onState={state->runOnUiThread{web.evaluateJavascript(\"window.jarvis && window.jarvis.addLine('sistema',\"+JSONObject.quote(state)+\")\",null)}}",
     "onState={state->if(state.startsWith(\"Falha\") || state.startsWith(\"Erro\")){micActive=false;processingVoice=false};runOnUiThread{web.evaluateJavascript(\"window.jarvis && window.jarvis.addLine('sistema',\"+JSONObject.quote(state)+\")\",null)}}"
