@@ -95,6 +95,8 @@ kt.write_text(s, encoding="utf-8")
 # Setup completion is persisted separately from the presence of an API key.
 main = root / "java/com/jarvis/android/MainActivity.kt"
 k = main.read_text(encoding="utf-8")
+k = k.replace("private var micActive=false", "@Volatile private var micActive=false")
+k = k.replace("private var processingVoice=false", "@Volatile private var processingVoice=false")
 k = k.replace(
     'if((prefs.getString("gemini_key","")?:"").isNotBlank())handler.postDelayed({startVoice()},1100)',
     'if(prefs.getBoolean("setup_complete",false))handler.postDelayed({startVoice()},700)'
