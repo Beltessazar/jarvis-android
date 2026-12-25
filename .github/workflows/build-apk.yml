@@ -87,6 +87,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: J.A.R.V.I.S.Alpha.3
-          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.1.1.apk
+          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.3.apk
           if-no-files-found: error
           retention-days: 14
