@@ -77,7 +77,6 @@ stop = r'''    fun stop() {
         val wasRunning = running.getAndSet(false)
         val rec = recorder
         try { rec?.stop() } catch (_: Exception) {}
-        try { worker?.join(1800) } catch (_: Exception) {}
         recorder = null
         try { echoCanceler?.release() } catch (_: Exception) {}
         try { noiseSuppressor?.release() } catch (_: Exception) {}
@@ -116,4 +115,12 @@ if "private fun startVoice(){\n  if(micActive)return" not in k:
 # Do not leave a stale thinking/speaking state when the Activity is backgrounded.
 k = k.replace("override fun onPause(){\n  if(micActive){",
               "override fun onPause(){\n  if(micActive){\n   processingVoice=false")
+
+// If the model or microphone cannot initialize, clear the active flag so the
+// user can retry instead of leaving the mic button permanently latched.
+k = k.replace(
+    "onState={state->runOnUiThread{web.evaluateJavascript(\"window.jarvis && window.jarvis.addLine('sistema',\"+JSONObject.quote(state)+\")\",null)}}",
+    "onState={state->if(state.startsWith(\"Falha\") || state.startsWith(\"Erro\")){micActive=false;processingVoice=false};runOnUiThread{web.evaluateJavascript(\"window.jarvis && window.jarvis.addLine('sistema',\"+JSONObject.quote(state)+\")\",null)}}"
+)
+
 main.write_text(k, encoding="utf-8")
