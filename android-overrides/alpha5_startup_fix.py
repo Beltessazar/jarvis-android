@@ -29,7 +29,22 @@ prepare = r'''    fun prepareAndStart() {
                 modelDir.mkdirs()
                 for ((name, hash, size) in FILES) {
                     if (!startRequested) return@thread
-                    downloadResumable(File(modelDir, name), name, hash, size)
+                                        val modelFile = File(modelDir, name)
+                    if (!modelFile.exists() || modelFile.length() != size || sha256(modelFile) != hash) {
+                        modelFile.delete()
+                        val connection = (URL(BASE + name).openConnection() as HttpURLConnection)
+                        connection.connectTimeout = 30000
+                        connection.readTimeout = 180000
+                        connection.setRequestProperty("User-Agent", "Jarvis-Android/Alpha-5")
+                        connection.inputStream.use { input ->
+                            modelFile.outputStream().use { output ->
+                                val buffer = ByteArray(64 * 1024)
+                                while (true) { val count = input.read(buffer); if (count < 0) break; output.write(buffer, 0, count) }
+                            }
+                        }
+                        connection.disconnect()
+                        if (modelFile.length() != size || sha256(modelFile) != hash) throw IllegalStateException("Falha na verificação do arquivo " + name)
+                    }
                 }
                 if (recognizer == null) {
                     val config = OfflineRecognizerConfig(
