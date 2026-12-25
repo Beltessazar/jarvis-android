@@ -47,6 +47,9 @@ jobs:
       - name: Apply Alpha 5 single-flight startup and lifecycle fixes
         run: python android-overrides/alpha5_startup_fix.py
 
+      - name: Apply Alpha 6 resumable ASR, noise gate, Gemini TTS and onboarding fixes
+        run: python android-overrides/alpha6_voice_reliability.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -84,15 +87,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build and name J.A.R.V.I.S. Alpha 5 APK
+      - name: Build and name J.A.R.V.I.S. Alpha 6 APK
         working-directory: jarvis-android-native
         run: |
           gradle :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.5.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: J.A.R.V.I.S.Alpha.5
-          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.5.apk
+          name: J.A.R.V.I.S.Alpha.6
+          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.apk
           if-no-files-found: error
           retention-days: 14
