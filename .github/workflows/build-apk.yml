@@ -44,6 +44,9 @@ jobs:
       - name: Apply Alpha 4 audio, setup and face stability fixes
         run: python android-overrides/alpha4_stability.py
 
+      - name: Apply Alpha 5 single-flight startup and lifecycle fixes
+        run: python android-overrides/alpha5_startup_fix.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
