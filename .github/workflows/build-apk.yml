@@ -41,6 +41,9 @@ jobs:
       - name: Correct Kotlin regex escaping for Alpha 3
         run: python android-overrides/alpha3_escape_fix.py
 
+      - name: Apply Alpha 4 audio, setup and face stability fixes
+        run: python android-overrides/alpha4_stability.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
