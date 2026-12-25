@@ -53,6 +53,9 @@ jobs:
       - name: Apply Alpha 6.1 deterministic onboarding exit
         run: python android-overrides/alpha61_onboarding_guard.py
 
+      - name: Apply Alpha 6.2 TTS quota fallback and chat drawer fixes
+        run: python android-overrides/alpha62_voice_ui_fix.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -90,15 +93,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build and name J.A.R.V.I.S. Alpha 6.1 APK
+      - name: Build and name J.A.R.V.I.S. Alpha 6.2 APK
         working-directory: jarvis-android-native
         run: |
           gradle :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.2.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: J.A.R.V.I.S.Alpha.6.1
-          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.1.apk
+          name: J.A.R.V.I.S.Alpha.6.2
+          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.2.apk
           if-no-files-found: error
           retention-days: 14
