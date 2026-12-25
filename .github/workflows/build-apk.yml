@@ -38,6 +38,9 @@ jobs:
       - name: Apply Alpha 3 offline speech and holographic face fixes
         run: python android-overrides/alpha3_fixes.py
 
+      - name: Correct Kotlin regex escaping for Alpha 3
+        run: python android-overrides/alpha3_escape_fix.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
