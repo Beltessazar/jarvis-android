@@ -154,7 +154,7 @@ if old_decode in s:
     s = s.replace(old_decode, new_decode, 1)
 elif 'val repeated = tokens.size' in s and 'val longSingleWord' not in s:
     s = s.replace('if (text.isNotBlank() && !repeated) onText(text)',
-                  'val longSingleWord = tokens.size == 1 && samples.size >= RATE * 1.4\\n            if (text.isNotBlank() && !repeated && (tokens.size >= 2 || longSingleWord)) onText(text)', 1)
+                  'val longSingleWord = tokens.size == 1 && samples.size >= RATE * 1.4\n            if (text.isNotBlank() && !repeated && (tokens.size >= 2 || longSingleWord)) onText(text)', 1)
 elif 'val longSingleWord' not in s:
     raise SystemExit("Não encontrei o trecho de decodificação para aplicar o filtro de ruído.")
 
