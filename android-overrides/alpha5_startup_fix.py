@@ -63,7 +63,7 @@ s = s[:a] + prepare + s[b:]
 
 # startRecording is idempotent and never opens the microphone after a stop request.
 s = s.replace("    private fun startRecording() {",
-              "    @Synchronized private fun startRecording() {\n        if (!startRequested || running.get()) return")
+              "    @Synchronized private fun startRecording() {\n        val previousWorker = worker\n        if (previousWorker?.isAlive == true) {\n            try { previousWorker.join(1800) } catch (_: InterruptedException) { Thread.currentThread().interrupt(); return }\n            if (previousWorker.isAlive) throw IllegalStateException(\"A captura anterior ainda está sendo encerrada.\")\n        }\n        if (!startRequested || running.get()) return")
 s = s.replace("        running.set(true)\n        rec.startRecording()",
               "        if (!startRequested || !running.compareAndSet(false, true)) { rec.release(); return }\n        try { rec.startRecording() } catch (e: Exception) { running.set(false); rec.release(); throw e }")
 
