@@ -30,6 +30,7 @@ elif 'put("speechMetadata"' not in k:
 old_fallback = 'runOnUiThread{web.evaluateJavascript("window.jarvis && window.jarvis.addLine(\'sistema\',${JSONObject.quote("Voz Gemini indisponível; usando a voz local: "+message)})",null);speak(text)}'
 new_fallback = 'runOnUiThread{web.evaluateJavascript("window.jarvis && window.jarvis.addLine(\'sistema\',${JSONObject.quote("Falha na voz Gemini: "+message)})",null);resumeAfterTurn()}'
 k = k.replace(old_fallback, new_fallback)
+k = k.replace(';speak(text)}', ';resumeAfterTurn()}')
 
 # Give the conversation model a concise, explicit instruction and lower randomness.
 k = k.replace('.put("generationConfig",JSONObject().put("maxOutputTokens",400).put("temperature",0.7))',
@@ -151,6 +152,9 @@ new_decode = r'''            val text = r.getResult(stream).text.trim()
             if (text.isNotBlank() && !repeated && (tokens.size >= 2 || longSingleWord)) onText(text)'''
 if old_decode in s:
     s = s.replace(old_decode, new_decode, 1)
+elif 'val repeated = tokens.size' in s and 'val longSingleWord' not in s:
+    s = s.replace('if (text.isNotBlank() && !repeated) onText(text)',
+                  'val longSingleWord = tokens.size == 1 && samples.size >= RATE * 1.4\\n            if (text.isNotBlank() && !repeated && (tokens.size >= 2 || longSingleWord)) onText(text)', 1)
 elif 'val longSingleWord' not in s:
     raise SystemExit("Não encontrei o trecho de decodificação para aplicar o filtro de ruído.")
 
