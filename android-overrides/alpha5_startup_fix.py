@@ -106,8 +106,8 @@ s = s[:a] + stop + s[b:]
 s = s.replace("    fun close() {\n        stop()", "    fun close() {\n        stop()")
 kt.write_text(s, encoding="utf-8")
 
-# MainActivity: don't start the mic just because the WebView loaded a page.
-# Setup completion is persisted separately from the presence of an API key.
+# MainActivity: start one warm-up/listening session once the key is saved, so Whisper
+# can finish its first model load before the final onboarding screen. startVoice is idempotent.
 main = root / "java/com/jarvis/android/MainActivity.kt"
 k = main.read_text(encoding="utf-8")
 k = k.replace("private var micActive=false", "@Volatile private var micActive=false")
