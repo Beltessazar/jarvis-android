@@ -114,7 +114,7 @@ k = k.replace("private var micActive=false", "@Volatile private var micActive=fa
 k = k.replace("private var processingVoice=false", "@Volatile private var processingVoice=false")
 k = k.replace(
     'if((prefs.getString("gemini_key","")?:"").isNotBlank())handler.postDelayed({startVoice()},1100)',
-    'if(prefs.getBoolean("setup_complete",false))handler.postDelayed({startVoice()},700)'
+    'if((prefs.getString("gemini_key","")?:"").isNotBlank())handler.postDelayed({startVoice()},1100)'
 )
 
 old = '"concluir_configuracao"->{runOnUiThread{handler.postDelayed({startVoice()},900)};res(true,"Jarvis pronto. Escuta ativada.").toString()}'
