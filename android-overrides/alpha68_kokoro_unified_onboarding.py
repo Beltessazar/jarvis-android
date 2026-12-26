@@ -59,15 +59,16 @@ if 'id="jarvis-kokoro-inline-onboarding-v1"' not in h:
  const textOf=el=>(el?.innerText||el?.textContent||"").replace(/\s+/g," ").trim();
  function findSetup(){
   const all=[...document.querySelectorAll("body *")];
-  return all.find(el=>{
-   if(el.children.length>12)return false;
+  const candidates=all.filter(el=>{
    const t=textOf(el);
    return t.includes("Como devo te chamar")&&t.includes("Escolher visual");
-  }) || all.find(el=>{
-   if(el.children.length>12)return false;
+  }).sort((a,b)=>textOf(a).length-textOf(b).length);
+  if(candidates.length)return candidates[0];
+  const fallback=all.filter(el=>{
    const t=textOf(el);
    return t.includes("Como devo te chamar")&&t.includes("Avançar");
-  });
+  }).sort((a,b)=>textOf(a).length-textOf(b).length);
+  return fallback[0]||null;
  }
  function mount(){
   if($("jarvis-kokoro-inline"))return true;
