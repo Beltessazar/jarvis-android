@@ -12,6 +12,17 @@ if dep not in g:
 
 kt = root / "java/com/jarvis/android/KokoroOfflineTts.kt"
 s = kt.read_text(encoding="utf-8")
+# Alpha 6.14 already imports GenerationConfig; keep exactly one import.
+lines = s.splitlines()
+seen_generation_import = False
+clean_lines = []
+for line in lines:
+    if line.strip() == "import com.k2fsa.sherpa.onnx.GenerationConfig":
+        if seen_generation_import:
+            continue
+        seen_generation_import = True
+    clean_lines.append(line)
+s = "\n".join(clean_lines) + "\n"
 imports = """import com.github.csukuangfj.piper.phonemize.piperPhonemizeInitialize
 import com.github.csukuangfj.piper.phonemize.piperPhonemizeText
 import com.k2fsa.sherpa.onnx.GenerationConfig
