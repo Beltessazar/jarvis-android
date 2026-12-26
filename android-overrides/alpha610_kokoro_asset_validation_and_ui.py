@@ -40,6 +40,51 @@ s=re.sub(r'    fun hasModel\(\): Boolean \{[\s\S]*?\n    \}',
 s=s.replace('findFile(modelDir, "model.onnx") ?: error("model.onnx não encontrado")','findModelAsset() ?: error("Arquivo ONNX do Kokoro não encontrado")')
 s=s.replace('findFile(modelDir, "voices.bin") ?: error("voices.bin não encontrado")','findVoicesAsset() ?: error("Arquivo de vozes Kokoro não encontrado")')
 s=s.replace('findFile(modelDir, "tokens.txt") ?: error("tokens.txt não encontrado")','findTokensAsset() ?: error("Arquivo tokens.txt não encontrado")')
+s=re.sub(r'^\s*val model = .*
+s=re.sub(r'        if \(!hasModel\(\)\) \{[\s\S]*?\n        \}', '        validateExtractedPackage()', s, count=1)
+s=s.replace('        if (!hasModel()) error("O pacote Kokoro não contém os arquivos esperados.")','        validateExtractedPackage()')
+kt.write_text(s,encoding="utf-8")
+htmlp=root/"assets/index.html"
+h=htmlp.read_text(encoding="utf-8")
+h=h.replace("MINHA VOZ · KOKORO OFFLINE","MINHA VOZ").replace("MINHA VOZ ·  KOKORO OFFLINE","MINHA VOZ")
+needle='''  const status=$(prefix+"-status"),fill=$(prefix+"-fill"),bar=$(prefix+"-progress"),retry=$(prefix+"-retry");if(!status)return;'''
+repl='''  const status=$(prefix+"-status"),fill=$(prefix+"-fill"),bar=$(prefix+"-progress"),retry=$(prefix+"-retry");if(!status)return;
+  if(retry)retry.style.display=st.state==="error"?"inline-block":"none";'''
+if needle not in h: raise SystemExit("Não encontrei update() para controlar o botão de nova tentativa.")
+h=h.replace(needle,repl,1)
+htmlp.write_text(h,encoding="utf-8")
+print("Alpha 6.10 patch applied.")
+, '                val model = findModelAsset() ?: error("Arquivo ONNX do Kokoro não encontrado")', s, count=1, flags=re.M)
+s=re.sub(r'^\s*val voices = .*
+s=re.sub(r'        if \(!hasModel\(\)\) \{[\s\S]*?\n        \}', '        validateExtractedPackage()', s, count=1)
+s=s.replace('        if (!hasModel()) error("O pacote Kokoro não contém os arquivos esperados.")','        validateExtractedPackage()')
+kt.write_text(s,encoding="utf-8")
+htmlp=root/"assets/index.html"
+h=htmlp.read_text(encoding="utf-8")
+h=h.replace("MINHA VOZ · KOKORO OFFLINE","MINHA VOZ").replace("MINHA VOZ ·  KOKORO OFFLINE","MINHA VOZ")
+needle='''  const status=$(prefix+"-status"),fill=$(prefix+"-fill"),bar=$(prefix+"-progress"),retry=$(prefix+"-retry");if(!status)return;'''
+repl='''  const status=$(prefix+"-status"),fill=$(prefix+"-fill"),bar=$(prefix+"-progress"),retry=$(prefix+"-retry");if(!status)return;
+  if(retry)retry.style.display=st.state==="error"?"inline-block":"none";'''
+if needle not in h: raise SystemExit("Não encontrei update() para controlar o botão de nova tentativa.")
+h=h.replace(needle,repl,1)
+htmlp.write_text(h,encoding="utf-8")
+print("Alpha 6.10 patch applied.")
+, '                val voices = findVoicesAsset() ?: error("Arquivo de vozes Kokoro não encontrado")', s, count=1, flags=re.M)
+s=re.sub(r'^\s*val tokens = .*
+s=re.sub(r'        if \(!hasModel\(\)\) \{[\s\S]*?\n        \}', '        validateExtractedPackage()', s, count=1)
+s=s.replace('        if (!hasModel()) error("O pacote Kokoro não contém os arquivos esperados.")','        validateExtractedPackage()')
+kt.write_text(s,encoding="utf-8")
+htmlp=root/"assets/index.html"
+h=htmlp.read_text(encoding="utf-8")
+h=h.replace("MINHA VOZ · KOKORO OFFLINE","MINHA VOZ").replace("MINHA VOZ ·  KOKORO OFFLINE","MINHA VOZ")
+needle='''  const status=$(prefix+"-status"),fill=$(prefix+"-fill"),bar=$(prefix+"-progress"),retry=$(prefix+"-retry");if(!status)return;'''
+repl='''  const status=$(prefix+"-status"),fill=$(prefix+"-fill"),bar=$(prefix+"-progress"),retry=$(prefix+"-retry");if(!status)return;
+  if(retry)retry.style.display=st.state==="error"?"inline-block":"none";'''
+if needle not in h: raise SystemExit("Não encontrei update() para controlar o botão de nova tentativa.")
+h=h.replace(needle,repl,1)
+htmlp.write_text(h,encoding="utf-8")
+print("Alpha 6.10 patch applied.")
+, '                val tokens = findTokensAsset() ?: error("Arquivo tokens.txt não encontrado")', s, count=1, flags=re.M)
 s=re.sub(r'        if \(!hasModel\(\)\) \{[\s\S]*?\n        \}', '        validateExtractedPackage()', s, count=1)
 s=s.replace('        if (!hasModel()) error("O pacote Kokoro não contém os arquivos esperados.")','        validateExtractedPackage()')
 kt.write_text(s,encoding="utf-8")
