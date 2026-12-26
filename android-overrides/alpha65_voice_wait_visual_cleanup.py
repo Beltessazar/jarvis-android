@@ -67,6 +67,14 @@ pers.write_text(p,encoding="utf-8")
 # saved selections; if one was active, fall back to the retained Galáxia Neural.
 htmlp = root / "assets/index.html"
 h = htmlp.read_text(encoding="utf-8")
+# Physically remove the retired visual renderers and their JarvisVisuais registrations.
+for visual_id in ("cortex", "reator", "holograma", "mapa", "aura"):
+    h, removed_count = re.subn(
+        rf'<script[^>]*data-visual=["\\\']{visual_id}["\\\'][^>]*>[\\s\\S]*?</script>\\s*',
+        '', h, count=1, flags=re.I
+    )
+    if removed_count != 1:
+        raise SystemExit(f"Não consegui remover o renderer do visual {visual_id}.")
 for opt in [
     '<option value="cortex">Córtex ⌘</option>',
     '<option value="reator">Reator ◉</option>',
