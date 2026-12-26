@@ -33,8 +33,6 @@ region = region.replace("file.delete();speak(text);true", "file.delete();resumeA
 region = region.replace("file.delete();speak(text)", "file.delete();resumeAfterTurn()")
 region = region.replace("file.delete();speak(text)}", "file.delete();resumeAfterTurn()}")
 # In the catch block, do not call the same Gemini dispatcher again.
-region = re.sub(r'web\.evaluateJavascript\("window\.jarvis && window\.jarvis\.addLine\(\'sistema\',\s*JSONObject\.quote\(notice\)\)\s*",null\)\s*speak\(text\)',
-                'web.evaluateJavascript("window.jarvis && window.jarvis.addLine(\\'sistema\\'," + JSONObject.quote(notice) + ")",null)\n     resumeAfterTurn()', region)
 region = region.replace("speak(text)", "resumeAfterTurn()")
 k = k[:a] + region + k[b:]
 
