@@ -59,6 +59,9 @@ jobs:
       - name: Apply Alpha 6.3 remove script overlay and duplicate arrow; keep Gemini voice
         run: python android-overrides/alpha63_remove_bad_overlay.py
 
+      - name: Apply Alpha 6.4 spoken response lifecycle and single-tap arrow
+        run: python android-overrides/alpha64_speech_turn_and_arrow.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -96,15 +99,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build and name J.A.R.V.I.S. Alpha 6.3 APK
+      - name: Build and name J.A.R.V.I.S. Alpha 6.4 APK
         working-directory: jarvis-android-native
         run: |
           gradle :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.3.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.4.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: J.A.R.V.I.S.Alpha.6.3
-          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.3.apk
+          name: J.A.R.V.I.S.Alpha.6.4
+          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.4.apk
           if-no-files-found: error
           retention-days: 14
