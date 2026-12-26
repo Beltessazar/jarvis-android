@@ -20,7 +20,7 @@ helpers = r'''
         }
     private fun findTokensAsset(): File? =
         modelDir.walkTopDown().firstOrNull {
-            it.isFile && it.name.equals("tokens.txt", true) && it.length() > 1000L
+            it.isFile && it.name.equals("tokens.txt", true) && it.length() > 0L
         }
     private fun validateExtractedPackage() {
         val model = findModelAsset()
@@ -28,12 +28,15 @@ helpers = r'''
         val tokens = findTokensAsset()
         val espeak = findDirectory(modelDir, "espeak-ng-data")
         if (model == null || voices == null || tokens == null || espeak == null) {
-            val all = modelDir.walkTopDown().filter { it.isFile }.take(250)
-                .joinToString { it.relativeTo(modelDir).path + " (" + it.length() + " bytes)" }
-            error("Pacote Kokoro incompleto. ONNX=" + (model?.length() ?: 0) +
-                " bytes; voices=" + (voices?.length() ?: 0) + " bytes; tokens=" +
-                (tokens?.length() ?: 0) + " bytes; espeak=" + (espeak != null) +
-                ". Arquivos extraídos: " + if (all.isBlank()) "nenhum" else all)
+            val missing = mutableListOf<String>()
+            if (model == null) missing.add("modelo ONNX")
+            if (voices == null) missing.add("voices.bin")
+            if (tokens == null) missing.add("tokens.txt")
+            if (espeak == null) missing.add("espeak-ng-data")
+            error("Pacote Kokoro incompleto. Arquivos ausentes ou vazios: " + missing.joinToString() +
+                ". Tamanhos: ONNX=" + (model?.length() ?: 0) + " bytes; voices=" +
+                (voices?.length() ?: 0) + " bytes; tokens=" + (tokens?.length() ?: 0) +
+                " bytes; eSpeak=" + (espeak != null))
         }
     }
 '''
