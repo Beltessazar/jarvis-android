@@ -1,4 +1,4 @@
-name: Build Jarvis Android APK - Alpha 6.14 Kokoro synthesis fix
+name: Build Jarvis Android APK - Alpha 6.15 Kokoro Portuguese phonemizer fix
 
 on:
   workflow_dispatch:
@@ -98,6 +98,9 @@ jobs:
       - name: Restore stable Sherpa OfflineTts generate API for Kokoro
         run: python android-overrides/alpha614_kokoro_generate_api_fix.py
 
+      - name: Add Piper phonemizer for Brazilian Portuguese Kokoro on Sherpa 2.x
+        run: python android-overrides/alpha615_kokoro_piper_phonemizer.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -135,15 +138,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build and name J.A.R.V.I.S. Alpha 6.14 APK
+      - name: Build and name J.A.R.V.I.S. Alpha 6.15 APK
         working-directory: jarvis-android-native
         run: |
           gradle :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.14.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.15.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: J.A.R.V.I.S.Alpha.6.14
+          name: J.A.R.V.I.S.Alpha.6.15
           path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.14.apk
           if-no-files-found: error
           retention-days: 14
