@@ -250,7 +250,7 @@ manager_path.write_text(manager, encoding="utf-8")
 
 # Add a lazy native engine and a single speech dispatcher.
 if "private val kokoroOfflineTts" not in s:
-    match = re.search(r"class\\s+MainActivity\\b[^\\{]*\\{", s)
+    match = re.search(r"class\s+MainActivity\b[^{]*\{", s)
     if not match:
         raise SystemExit("Não encontrei a classe MainActivity.")
     marker = match.group(0)
