@@ -49,15 +49,25 @@ if "private fun phonemeCodepoints(" not in s:
         raise SystemExit("Não encontrei a função speak() para inserir o fonemizador.")
     s = s.replace(marker, helper + marker, 1)
 
-# Replace direct text generation with pre-phonemized input.
+# Replace both the onboarding self-test and normal playback with pre-phonemized input.
+s = s.replace(
+    """val probe = created.generate(
+                    "Olá. Teste de voz do JARVIS.",
+                    43,
+                    1.0f
+                )""",
+    """val probePhonemes = phonemeCodepoints("Olá. Teste de voz do JARVIS.")
+                val probeConfig = GenerationConfig(sid = 43, speed = 1.0f, phonemeCodepoints = probePhonemes)
+                val probe = created.generateWithConfig("", probeConfig)"""
+)
 s = s.replace(
     "val audio = current.generate(text, sid, 1.0f)",
     """val phonemes = phonemeCodepoints(text.trim().take(4000))
                 val genConfig = GenerationConfig(sid = sid, speed = 1.0f, phonemeCodepoints = phonemes)
                 val audio = current.generateWithConfig("", genConfig)"""
 )
-if "current.generate(text, sid, 1.0f)" in s:
-    raise SystemExit("A chamada antiga generate(text) ainda existe.")
+if "created.generate(" in s or "current.generate(text, sid, 1.0f)" in s:
+    raise SystemExit("Ainda existe chamada generate(text) sem fonemização.")
 
 kt.write_text(s, encoding="utf-8")
 print("Alpha 6.15: Piper phonemize pt-br integrated; Sherpa receives phonemeCodepoints.")
