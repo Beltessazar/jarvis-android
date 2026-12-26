@@ -7,6 +7,7 @@ s=kt.read_text(encoding="utf-8")
 
 # Transfer telemetry and retry state. Unknown Content-Length uses a live indeterminate bar.
 if "transferState" not in s:
+    s=s.replace('import android.content.Context', 'import android.content.Context\nimport org.json.JSONObject')
     s=s.replace('    private val preparing = AtomicBoolean(false)', '''    private val preparing = AtomicBoolean(false)
     @Volatile private var transferState = "idle"
     @Volatile private var transferPercent = -1
