@@ -71,6 +71,9 @@ jobs:
       - name: Integrate Kokoro offline Brazilian Portuguese voices
         run: python android-overrides/alpha67_kokoro_offline.py
 
+      - name: Integrate Kokoro voice onboarding, samples and settings
+        run: python android-overrides/alpha67_kokoro_onboarding.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
