@@ -40,7 +40,6 @@ s=re.sub(r'    fun hasModel\(\): Boolean \{[\s\S]*?\n    \}',
 s=s.replace('findFile(modelDir, "model.onnx") ?: error("model.onnx não encontrado")','findModelAsset() ?: error("Arquivo ONNX do Kokoro não encontrado")')
 s=s.replace('findFile(modelDir, "voices.bin") ?: error("voices.bin não encontrado")','findVoicesAsset() ?: error("Arquivo de vozes Kokoro não encontrado")')
 s=s.replace('findFile(modelDir, "tokens.txt") ?: error("tokens.txt não encontrado")','findTokensAsset() ?: error("Arquivo tokens.txt não encontrado")')
-s=re.sub(r'^\s*val model = .*
 s=re.sub(r'        if \(!hasModel\(\)\) \{[\s\S]*?\n        \}', '        validateExtractedPackage()', s, count=1)
 s=s.replace('        if (!hasModel()) error("O pacote Kokoro não contém os arquivos esperados.")','        validateExtractedPackage()')
 kt.write_text(s,encoding="utf-8")
