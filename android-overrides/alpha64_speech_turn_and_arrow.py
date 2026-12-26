@@ -5,32 +5,66 @@ root = Path("jarvis-android-native/app/src/main")
 main = root / "java/com/jarvis/android/MainActivity.kt"
 k = main.read_text(encoding="utf-8")
 
-# Gemini TTS is the primary speaker. If it fails (notably HTTP 429 quota),
-# speak the same answer with Android TTS rather than ending the turn silently.
-# The Android TTS utterance listener calls resumeAfterTurn() only when playback ends.
-k = k.replace('''    web.evaluateJavascript("window.jarvis && window.jarvis.addLine('sistema','A voz Gemini está temporariamente limitada. Não vou trocar para outra voz sem sua autorização.')",null)
-    resumeAfterTurn()''', '''    web.evaluateJavascript("window.jarvis && window.jarvis.addLine('sistema','A voz Gemini está temporariamente limitada. Vou usar temporariamente a voz reserva para não deixar você sem resposta falada.')",null)
-    speak(text)''', 1)
-
-# Restore fallback in the Gemini exception path. This is only used after the
-# Gemini attempt fails; successful Gemini audio always remains the preferred voice.
-k = re.sub(
-    r'runOnUiThread\{\s*if\(quota\)\{([\s\S]*?)\}\s*else\{([\s\S]*?)\}\s*resumeAfterTurn\(\)\s*\}',
-    lambda m: 'runOnUiThread{if(quota){'+m.group(1)+'}else{'+m.group(2)+'}speak(text)}',
-    k, count=1
-)
-# If the exact Alpha 6.3 shape differs, target the end of the catch directly.
-if 'speak(text)' not in k[k.find('private fun speakGemini'):k.find('private fun speak(s:String)')]:
-    a=k.find('private fun speakGemini(text:String){')
-    b=k.find('private fun speak(s:String){',a)
-    if a<0 or b<0: raise SystemExit("Não encontrei speakGemini.")
-    region=k[a:b]
-    region=region.replace('resumeAfterTurn()','speak(text)')
-    k=k[:a]+region+k[b:]
-
-# Do not let Android TTS resume the microphone before its utterance finishes.
-if 'engine.setOnUtteranceProgressListener' not in k[k.find('private fun speak(s:String)'):]:
-    raise SystemExit("Listener de conclusão do TTS local não encontrado; abortando.")
+# Replace the full Gemini TTS method with balanced control flow.
+a = k.find(" private fun speakGemini(text:String){")
+b = k.find("\n private fun speak(s:String){", a)
+if a < 0 or b < 0:
+    raise SystemExit("Não encontrei os limites da função speakGemini.")
+method = r''' private fun speakGemini(text:String){
+  val key=prefs.getString("gemini_key","")?:""
+  val voice=prefs.getString("gemini_voice","Charon")?:"Charon"
+  if(key.isBlank()){runOnUiThread{speak(text)};return}
+  if(System.currentTimeMillis()<prefs.getLong("gemini_tts_retry_after",0L)){runOnUiThread{speak(text)};return}
+  Thread{
+   try{
+    val body=JSONObject()
+     .put("contents",JSONArray().put(JSONObject().put("role","user").put("parts",JSONArray().put(JSONObject().put("text",text)))))
+     .put("generationConfig",JSONObject().put("responseModalities",JSONArray().put("AUDIO")).put("speechConfig",JSONObject().put("voiceConfig",JSONObject().put("prebuiltVoiceConfig",JSONObject().put("voiceName",voice)))))
+    val connection=(URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent?key="+key).openConnection() as HttpURLConnection)
+    connection.requestMethod="POST";connection.connectTimeout=20000;connection.readTimeout=60000;connection.doOutput=true
+    connection.setRequestProperty("Content-Type","application/json")
+    connection.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))}
+    val code=connection.responseCode
+    val stream=if(code in 200..299)connection.inputStream else connection.errorStream
+    val raw=stream.bufferedReader().use{it.readText()}
+    connection.disconnect()
+    if(code !in 200..299)throw Exception("Gemini TTS HTTP "+code+": "+raw.take(220))
+    val parts=JSONObject(raw).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+    var audio=""
+    if(parts!=null)for(i in 0 until parts.length()){
+     val data=parts.optJSONObject(i)?.optJSONObject("inlineData")?.optString("data").orEmpty()
+     if(data.isNotBlank()){audio=data;break}
+    }
+    if(audio.isBlank())throw Exception("Gemini TTS não retornou áudio.")
+    val bytes=android.util.Base64.decode(audio,android.util.Base64.DEFAULT)
+    if(bytes.size<44||String(bytes,0,4,Charsets.US_ASCII)!="RIFF"||String(bytes,8,4,Charsets.US_ASCII)!="WAVE")throw Exception("Áudio Gemini inválido.")
+    val file=java.io.File(cacheDir,"jarvis-tts-"+System.currentTimeMillis()+".wav")
+    file.writeBytes(bytes)
+    runOnUiThread{
+     var player:MediaPlayer?=null
+     try{
+      player=MediaPlayer()
+      player?.setDataSource(file.absolutePath)
+      player?.setOnCompletionListener{mp->try{mp.release()}catch(_:Exception){};file.delete();resumeAfterTurn()}
+      player?.setOnErrorListener{mp,_,_->try{mp.release()}catch(_:Exception){};file.delete();speak(text);true}
+      player?.setOnPreparedListener{mp->web.evaluateJavascript("window.jarvis && window.jarvis.setState('speaking')",null);mp.start()}
+      player?.prepareAsync()
+     }catch(e:Exception){try{player?.release()}catch(_:Exception){};file.delete();speak(text)}
+    }
+   }catch(e:Exception){
+    val detail=e.message?:"Falha ao gerar voz Gemini."
+    val quota=detail.contains("429")||detail.contains("quota",ignoreCase=true)||detail.contains("RESOURCE_EXHAUSTED",ignoreCase=true)
+    if(quota)prefs.edit().putLong("gemini_tts_retry_after",System.currentTimeMillis()+15L*60L*1000L).apply()
+    runOnUiThread{
+     val notice=if(quota)"Limite temporário da voz Gemini. Usando voz reserva até a quota voltar." else "Falha na voz Gemini. Usando voz reserva: "+detail.take(140)
+     web.evaluateJavascript("window.jarvis && window.jarvis.addLine('sistema',"+JSONObject.quote(notice)+")",null)
+     speak(text)
+    }
+   }
+  }.start()
+ }
+'''
+k = k[:a] + method + k[b:]
 main.write_text(k,encoding="utf-8")
 
 # Fix the arrow: two click handlers were toggling it twice (capture + bubble).
