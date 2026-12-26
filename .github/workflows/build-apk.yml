@@ -1,4 +1,4 @@
-name: Build Jarvis Android APK - Alpha 6.13 Kokoro JNI crash fix
+name: Build Jarvis Android APK - Alpha 6.14 Kokoro synthesis fix
 
 on:
   workflow_dispatch:
@@ -95,6 +95,9 @@ jobs:
       - name: Fix Kokoro JNI getLang crash and keep status polling read-only
         run: python android-overrides/alpha613_kokoro_jni_crash_fix.py
 
+      - name: Restore stable Sherpa OfflineTts generate API for Kokoro
+        run: python android-overrides/alpha614_kokoro_generate_api_fix.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -132,15 +135,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build and name J.A.R.V.I.S. Alpha 6.13 APK
+      - name: Build and name J.A.R.V.I.S. Alpha 6.14 APK
         working-directory: jarvis-android-native
         run: |
           gradle :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.13.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.14.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: J.A.R.V.I.S.Alpha.6.13
+          name: J.A.R.V.I.S.Alpha.6.14
           path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.13.apk
           if-no-files-found: error
           retention-days: 14
