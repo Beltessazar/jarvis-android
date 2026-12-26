@@ -89,6 +89,9 @@ jobs:
       - name: Prevent Kokoro model loading during app startup
         run: python android-overrides/alpha6111_kokoro_startup_memory_guard.py
 
+      - name: Apply Alpha 6.12 microphone startup stability
+        run: python android-overrides/alpha612_mic_startup_stability.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
