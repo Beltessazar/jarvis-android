@@ -180,12 +180,27 @@ patch=r"""
  function refresh(){
   mountInline();mountSettings();
   const st=invoke("kokoro_status");update("ki",st);update("kis",st);
-  const next=[...document.querySelectorAll("button")].find(b=>(b.innerText||b.textContent||"").trim().toLowerCase()==="avançar");
-  if(next){next.disabled=!st.ready;next.setAttribute("aria-disabled",String(!st.ready));next.style.opacity=st.ready?"1":".48"}
+  // The download gate belongs ONLY to the voice-personalization step.
+  const setup=findSetup();
+  if(setup){
+   const next=[...setup.querySelectorAll("button")].find(b=>(b.innerText||b.textContent||"").trim().toLowerCase()==="avançar");
+   if(next){next.disabled=!st.ready;next.setAttribute("aria-disabled",String(!st.ready));next.style.opacity=st.ready?"1":".48"}
+  }
   if(!st.ready&&st.state!=="error")invoke("kokoro_download");
  }
- document.addEventListener("click",e=>{const b=e.target.closest?.("button");if(!b||(b.innerText||b.textContent||"").trim().toLowerCase()!=="avançar")return;const st=invoke("kokoro_status");if(!st.ready){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();text("ki",st.state==="error"?"O download falhou. Toque em TENTAR NOVAMENTE.":"Aguarde o download, a extração e a validação das vozes.");return false}},true);
- document.addEventListener("submit",e=>{if(!invoke("kokoro_status").ready){e.preventDefault();e.stopImmediatePropagation();text("ki","Instale as vozes Kokoro antes de avançar.")}},true);
+ document.addEventListener("click",e=>{
+  const b=e.target.closest?.("button");
+  if(!b||(b.innerText||b.textContent||"").trim().toLowerCase()!=="avançar")return;
+  const setup=findSetup();
+  if(!setup||!setup.contains(b))return; // Never block API-key or other onboarding steps.
+  const st=invoke("kokoro_status");
+  if(!st.ready){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();text("ki",st.state==="error"?"O download falhou. Toque em TENTAR NOVAMENTE.":"Aguarde o download, a extração e a validação das vozes.");return false}
+ },true);
+ document.addEventListener("submit",e=>{
+  const setup=findSetup();
+  if(!setup||!setup.contains(e.target))return;
+  if(!invoke("kokoro_status").ready){e.preventDefault();e.stopImmediatePropagation();text("ki","Instale as vozes Kokoro antes de avançar.")}
+ },true);
  window.addEventListener("load",refresh);const mo=new MutationObserver(()=>{mountInline();mountSettings()});mo.observe(document.documentElement,{childList:true,subtree:true});setInterval(refresh,1000);
 })();
 </script>
