@@ -78,25 +78,25 @@ class KokoroOfflineTts(
                 val voices = findFile(modelDir, "voices.bin") ?: error("voices.bin não encontrado")
                 val tokens = findFile(modelDir, "tokens.txt") ?: error("tokens.txt não encontrado")
                 val espeak = findDirectory(modelDir, "espeak-ng-data")
-                val kokoro = OfflineTtsKokoroModelConfig.builder()
-                    .setModel(model.absolutePath)
-                    .setVoices(voices.absolutePath)
-                    .setTokens(tokens.absolutePath)
-                    .setLang("pt")
-                    .apply { if (espeak != null) setDataDir(espeak.absolutePath) }
-                    .build()
-                val modelConfig = OfflineTtsModelConfig.builder()
-                    .setKokoro(kokoro)
-                    .setNumThreads(max(2, Runtime.getRuntime().availableProcessors().coerceAtMost(4)))
-                    .setDebug(false)
-                    .setProvider("cpu")
-                    .build()
-                val config = OfflineTtsConfig.builder()
-                    .setModel(modelConfig)
-                    .setMaxNumSentences(1)
-                    .setSilenceScale(0.2f)
-                    .build()
-                engine = OfflineTts(config)
+                val kokoro = OfflineTtsKokoroModelConfig(
+                    model = model.absolutePath,
+                    voices = voices.absolutePath,
+                    tokens = tokens.absolutePath,
+                    lang = "pt",
+                    dataDir = espeak?.absolutePath ?: ""
+                )
+                val modelConfig = OfflineTtsModelConfig(
+                    kokoro = kokoro,
+                    numThreads = max(2, Runtime.getRuntime().availableProcessors().coerceAtMost(4)),
+                    debug = false,
+                    provider = "cpu"
+                )
+                val config = OfflineTtsConfig(
+                    model = modelConfig,
+                    maxNumSentences = 1,
+                    silenceScale = 0.2f
+                )
+                engine = OfflineTts(config = config)
                 onState("ready")
             } catch (e: Exception) {
                 onState("error:" + (e.message ?: "Falha ao preparar o Kokoro"))
