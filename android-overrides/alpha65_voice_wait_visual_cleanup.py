@@ -68,13 +68,22 @@ pers.write_text(p,encoding="utf-8")
 htmlp = root / "assets/index.html"
 h = htmlp.read_text(encoding="utf-8")
 # Physically remove the retired visual renderers and their JarvisVisuais registrations.
-for visual_id in ("cortex", "reator", "holograma", "mapa", "aura"):
-    h, removed_count = re.subn(
-        rf'<script[^>]*data-visual=["\\\']{visual_id}["\\\'][^>]*>[\\s\\S]*?</script>\\s*',
-        '', h, count=1, flags=re.I
-    )
-    if removed_count != 1:
-        raise SystemExit(f"Não consegui remover o renderer do visual {visual_id}.")
+visual_markers = {
+    "cortex": 'Visual "Córtex Neural"',
+    "reator": 'Visual "Reator de Plasma"',
+    "holograma": 'Visual "Holograma"',
+    "mapa": 'Visual "mapa"',
+    "aura": 'Visual "aura"',
+}
+for visual_id, marker in visual_markers.items():
+    pos = h.find(marker)
+    if pos < 0:
+        raise SystemExit(f"Não encontrei o código do visual {visual_id}.")
+    start = h.rfind("<script", 0, pos)
+    end = h.find("</script>", pos)
+    if start < 0 or end < 0:
+        raise SystemExit(f"Não consegui delimitar o renderer do visual {visual_id}.")
+    h = h[:start] + h[end + len("</script>"):]
 for opt in [
     '<option value="cortex">Córtex ⌘</option>',
     '<option value="reator">Reator ◉</option>',
