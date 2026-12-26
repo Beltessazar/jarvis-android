@@ -130,11 +130,11 @@ jobs:
         working-directory: jarvis-android-native
         run: |
           gradle :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.11.1.1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.11.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: J.A.R.V.I.S.Alpha.6.11
+          name: J.A.R.V.I.S.Alpha.6.11.1
           path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.11.apk
           if-no-files-found: error
           retention-days: 14
