@@ -77,7 +77,7 @@ if 'id="jarvis-kokoro-inline-onboarding-v1"' not in h:
   // Remove only the retired voice catalogue; keep the name field and visual chooser.
   const old=[...root.querySelectorAll("*")].find(el=>el.children.length<5&&textOf(el).includes("Minha voz")&&
       (textOf(el).includes("Charon")||textOf(el).includes("Puck")));
-  if(old){let block=old;for(let i=0;i<3&&block.parentElement&&block.parentElement!==root;i++)block=block.parentElement;block.style.display="none";}
+  if(old){old.style.display="none";old.setAttribute("aria-hidden","true");}
   const visual=[...root.querySelectorAll("*")].find(el=>el.children.length<4&&textOf(el).includes("Escolher visual"));
   const section=document.createElement("section");
   section.id="jarvis-kokoro-inline";
