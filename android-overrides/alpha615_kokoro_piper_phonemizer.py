@@ -25,7 +25,6 @@ for line in lines:
 s = "\n".join(clean_lines) + "\n"
 imports = """import com.github.csukuangfj.piper.phonemize.piperPhonemizeInitialize
 import com.github.csukuangfj.piper.phonemize.piperPhonemizeText
-import com.k2fsa.sherpa.onnx.GenerationConfig
 """
 if "piperPhonemizeInitialize" not in s:
     s = s.replace("import com.k2fsa.sherpa.onnx.OfflineTts\n", imports + "import com.k2fsa.sherpa.onnx.OfflineTts\n", 1)
