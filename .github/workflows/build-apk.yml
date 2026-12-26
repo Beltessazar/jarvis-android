@@ -1,4 +1,4 @@
-name: Build Jarvis Android APK - Alpha 6.10.1.1 Kokoro ZIP extraction fix
+name: Build Jarvis Android APK - Alpha 6.10.2.1 Kokoro ZIP extraction fix
 
 on:
   workflow_dispatch:
@@ -77,10 +77,10 @@ jobs:
       - name: Unify Kokoro choice in first-run personalization and fix model archive validation
         run: python android-overrides/alpha68_kokoro_unified_onboarding.py
 
-      - name: Apply Alpha 6.10.1 Kokoro download gate and legacy voice cleanup
+      - name: Apply Alpha 6.10.2 Kokoro download gate and legacy voice cleanup
         run: python android-overrides/alpha69_kokoro_gate_and_voice_cleanup.py
 
-      - name: Apply Alpha 6.10.1 Kokoro asset validation and voice UI fixes
+      - name: Apply Alpha 6.10.2 Kokoro asset validation and voice UI fixes
         run: python android-overrides/alpha610_kokoro_asset_validation_and_ui.py
 
       - uses: actions/setup-java@v4
@@ -120,15 +120,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build and name J.A.R.V.I.S. Alpha 6.10.1 APK
+      - name: Build and name J.A.R.V.I.S. Alpha 6.10.2 APK
         working-directory: jarvis-android-native
         run: |
           gradle :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.10.1.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.10.2.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: J.A.R.V.I.S.Alpha.6.10.1
-          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.10.1.apk
+          name: J.A.R.V.I.S.Alpha.6.10.2
+          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.10.2.apk
           if-no-files-found: error
           retention-days: 14
