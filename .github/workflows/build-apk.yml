@@ -1,4 +1,4 @@
-name: Build Jarvis Android APK - Alpha 6.7 Kokoro validation 2
+name: Build Jarvis Android APK - Alpha 6.7 Kokoro validation 3
 
 on:
   workflow_dispatch:
