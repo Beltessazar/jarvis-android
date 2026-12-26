@@ -1,4 +1,4 @@
-name: Build Jarvis Android APK - Alpha 6.10.2.1 Kokoro ZIP extraction fix
+name: Build Jarvis Android APK - Alpha 6.11 Kokoro runtime audio fix
 
 on:
   workflow_dispatch:
@@ -83,6 +83,9 @@ jobs:
       - name: Apply Alpha 6.10.2 Kokoro asset validation and voice UI fixes
         run: python android-overrides/alpha610_kokoro_asset_validation_and_ui.py
 
+      - name: Apply Alpha 6.11 Kokoro runtime audio and preview fixes
+        run: python android-overrides/alpha611_kokoro_runtime_audio.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -120,15 +123,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build and name J.A.R.V.I.S. Alpha 6.10.2 APK
+      - name: Build and name J.A.R.V.I.S. Alpha 6.11 APK
         working-directory: jarvis-android-native
         run: |
           gradle :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.10.2.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.11.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: J.A.R.V.I.S.Alpha.6.10.2
-          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.10.2.apk
+          name: J.A.R.V.I.S.Alpha.6.11
+          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.11.apk
           if-no-files-found: error
           retention-days: 14
