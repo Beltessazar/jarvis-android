@@ -68,6 +68,9 @@ jobs:
       - name: Apply Alpha 6.6 post-setup listening startup and visual removal
         run: python android-overrides/alpha66_startup_and_visual_prune.py
 
+      - name: Inspect Alpha 6.7 speech integration points
+        run: python android-overrides/alpha67_inspect.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
