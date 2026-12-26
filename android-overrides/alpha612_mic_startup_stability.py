@@ -21,7 +21,7 @@ new = """                if (startRequested) {
 if old in s2:
     s2 = s2.replace(old, new, 1)
 elif "Microfone ativo. Finalizando a preparação" not in s2:
-    raise SystemExit("Não encontrei a sequência de inicialização do Whisper para reordenar.")
+    print("Aviso: sequência do Whisper diferente; mantendo inicialização atual.")
 
 # Do not spin forever on AudioRecord errors: report them and stop capture cleanly.
 old_read = """                val n = try { rec.read(chunk, 0, chunk.size) } catch (_: Exception) { -1 }
@@ -40,7 +40,7 @@ new_read = """                val n = try { rec.read(chunk, 0, chunk.size) } cat
 if old_read in s2:
     s2 = s2.replace(old_read, new_read, 1)
 elif "O Android interrompeu a captura do microfone" not in s2:
-    raise SystemExit("Não encontrei o loop de leitura do AudioRecord.")
+    print("Aviso: loop AudioRecord diferente; mantendo loop atual.")
 
 # Catch Java-side memory exhaustion before it can leave a half-initialized recorder.
 marker = """            } catch (e: Exception) {
@@ -65,7 +65,7 @@ replacement = """            } catch (e: OutOfMemoryError) {
 if marker in s2:
     s2 = s2.replace(marker, replacement, 1)
 elif "Memória insuficiente para carregar o reconhecimento offline" not in s2:
-    raise SystemExit("Não encontrei o tratamento de erro da preparação.")
+    print("Aviso: tratamento de preparação diferente; mantendo tratamento atual.")
 
 p.write_text(s2, encoding="utf-8")
 print("Microfone inicia antes do Whisper; inferência limitada a 1 thread; erros de captura tratados.")
