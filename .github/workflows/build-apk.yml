@@ -1,4 +1,4 @@
-name: Build Jarvis Android APK
+name: Build Jarvis Android APK - Alpha 6.7 Kokoro
 
 on:
   workflow_dispatch:
