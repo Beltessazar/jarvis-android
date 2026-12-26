@@ -68,8 +68,8 @@ jobs:
       - name: Apply Alpha 6.6 post-setup listening startup and visual removal
         run: python android-overrides/alpha66_startup_and_visual_prune.py
 
-      - name: Inspect Alpha 6.7 speech integration points
-        run: python android-overrides/alpha67_inspect.py
+      - name: Integrate Kokoro offline Brazilian Portuguese voices
+        run: python android-overrides/alpha67_kokoro_offline.py
 
       - uses: actions/setup-java@v4
         with:
@@ -117,6 +117,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: J.A.R.V.I.S.Alpha.6.7
-          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.6.apk
+          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.7.apk
           if-no-files-found: error
           retention-days: 14
