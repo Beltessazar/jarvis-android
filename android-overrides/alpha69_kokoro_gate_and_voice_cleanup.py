@@ -127,21 +127,35 @@ patch=r"""
  const invoke=(n,a=[])=>{try{return JSON.parse(AndroidJarvis.invoke(n,JSON.stringify(a))||"{}")}catch(e){return {ok:false,error:e.message}}};
  function hideOld(root){
   if(!root)return;
-  [...root.querySelectorAll("*")].forEach(n=>{
-   const t=(n.innerText||n.textContent||"").replace(/\s+/g," ").trim();
-   if(t==="Minha voz"||t.startsWith("Minha voz —")||t==="VOZ DISPONÍVEL NO APARELHO"){
-    let p=n;
-    for(let i=0;i<8&&p&&p!==root;i++,p=p.parentElement){
-     const x=(p.innerText||p.textContent||"");
-     if(/Charon/.test(x)&&(/Puck|Kore/.test(x))){p.style.setProperty("display","none","important");p.setAttribute("aria-hidden","true");break}
-    }
-   }
+  const norm=e=>(e?.innerText||e?.textContent||"").replace(/\s+/g," ").trim();
+  // Hide each retired Android/Gemini voice card independently, never its whole onboarding panel.
+  ["Charon","Puck","Kore","Fenrir","Aoede","Leda","Orus","Zephyr"].forEach(name=>{
+   const candidates=[...root.querySelectorAll("*")].filter(e=>{
+    const t=norm(e);
+    return t.includes(name)&&/Ouvir/i.test(t)&&e.querySelectorAll("*").length<18;
+   }).sort((a,b)=>norm(a).length-norm(b).length);
+   if(candidates[0]){candidates[0].style.setProperty("display","none","important");candidates[0].setAttribute("aria-hidden","true")}
   });
-  const sel=root.querySelector("#jp-voice");if(sel){let p=sel;for(let i=0;i<5&&p&&p!==root;i++,p=p.parentElement){const x=p.innerText||p.textContent||"";if(/Charon|Puck|Kore|VOZ DISPONÍVEL/.test(x)){p.style.setProperty("display","none","important");break}}sel.style.setProperty("display","none","important")}
+  // Hide the old catalogue heading and its standalone wrapper, not the form or visual selector.
+  [...root.querySelectorAll("*")].filter(e=>{
+   const t=norm(e);
+   return /^Minha voz\s*[—-]/i.test(t)||t==="Minha voz"||t==="VOZ DISPONÍVEL NO APARELHO";
+  }).forEach(e=>{e.style.setProperty("display","none","important");e.setAttribute("aria-hidden","true")});
+  const sel=root.querySelector("#jp-voice");
+  if(sel){sel.style.setProperty("display","none","important");let p=sel.parentElement;if(p&&!/Escolher visual/i.test(norm(p)))p.style.setProperty("display","none","important")}
  }
  function findSetup(){
-  return [...document.querySelectorAll("body *")].filter(e=>{const t=(e.innerText||e.textContent||"").replace(/\s+/g," ");return t.includes("Como devo te chamar")&&t.includes("Avançar")&&t.includes("Personalizar")})
-   .sort((a,b)=>a.querySelectorAll("*").length-b.querySelectorAll("*").length)[0]||null;
+  const all=[...document.querySelectorAll("body *")];
+  const candidates=all.filter(e=>{
+   const t=(e.innerText||e.textContent||"").replace(/\s+/g," ").trim();
+   return t.includes("Como devo te chamar")&&t.includes("Escolher visual");
+  }).sort((a,b)=>(a.innerText||a.textContent||"").length-(b.innerText||b.textContent||"").length);
+  if(candidates.length)return candidates[0];
+  const fallback=all.filter(e=>{
+   const t=(e.innerText||e.textContent||"").replace(/\s+/g," ").trim();
+   return t.includes("Como devo te chamar")&&t.includes("Avançar");
+  }).sort((a,b)=>(a.innerText||a.textContent||"").length-(b.innerText||b.textContent||"").length);
+  return fallback[0]||null;
  }
  function rows(){return '<div class="ki-voices">'+voices.map((v,i)=>'<label class="ki-voice '+(!i?'selected':'')+'"><input type="radio" name="jarvis-kokoro-voice" value="'+v.id+'" '+(!i?'checked':'')+'><span><div class="ki-name">'+v.name+'</div><div class="ki-sub">'+v.desc+'</div></span><button type="button" data-ki-preview="'+v.id+'">OUVIR</button></label>').join("")+'</div>'}
  function bind(scope,prefix){
