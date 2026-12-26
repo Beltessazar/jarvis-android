@@ -86,6 +86,9 @@ jobs:
       - name: Apply Alpha 6.11 Kokoro runtime audio and preview fixes
         run: python android-overrides/alpha611_kokoro_runtime_audio.py
 
+      - name: Prevent Kokoro model loading during app startup
+        run: python android-overrides/alpha6111_kokoro_startup_memory_guard.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -123,11 +126,11 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build and name J.A.R.V.I.S. Alpha 6.11 APK
+      - name: Build and name J.A.R.V.I.S. Alpha 6.11.1 APK
         working-directory: jarvis-android-native
         run: |
           gradle :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.11.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.11.1.1.apk
 
       - uses: actions/upload-artifact@v4
         with:
