@@ -20,18 +20,19 @@ if "private fun splitSpeechChunks(" not in s:
         }
         for (sentence in sentences) {
             var remaining = sentence.trim()
-            while (remaining.length > 160) {
-                val room = (160 - pending.length - if (pending.isNotEmpty()) 1 else 0).coerceAtLeast(40)
+            val maxChars = if (chunks.isEmpty()) 90 else 160
+            while (remaining.length > maxChars) {
+                val room = (maxChars - pending.length - if (pending.isNotEmpty()) 1 else 0).coerceAtLeast(40)
                 var cut = remaining.lastIndexOf(' ', minOf(room, remaining.length - 1))
-                if (cut < 40) cut = remaining.lastIndexOf(' ', minOf(160, remaining.length - 1))
-                if (cut < 1) cut = minOf(160, remaining.length)
+                if (cut < 40) cut = remaining.lastIndexOf(' ', minOf(maxChars, remaining.length - 1))
+                if (cut < 1) cut = minOf(maxChars, remaining.length)
                 if (pending.isNotEmpty()) { pending.append(' '); pending.append(remaining.substring(0, cut).trim()); flushPending() }
                 else chunks.add(remaining.substring(0, cut).trim())
                 remaining = remaining.substring(cut).trim()
             }
             if (remaining.isNotEmpty()) {
                 val combinedLength = if (pending.isEmpty()) remaining.length else pending.length + 1 + remaining.length
-                if (combinedLength <= 160) { if (pending.isNotEmpty()) pending.append(' '); pending.append(remaining) }
+                if (combinedLength <= (if (chunks.isEmpty()) 90 else 160)) { if (pending.isNotEmpty()) pending.append(' '); pending.append(remaining) }
                 else { flushPending(); pending.append(remaining) }
             }
         }
