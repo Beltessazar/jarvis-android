@@ -12,21 +12,33 @@ if "private fun splitSpeechChunks(" not in s:
     helper = r'''    private fun splitSpeechChunks(text: String): List<String> {
         val sentences = Regex("(?<=[.!?;:])\\s+").split(text.trim())
         val chunks = mutableListOf<String>()
+        var pending = StringBuilder()
+        fun flushPending() {
+            val value = pending.toString().trim()
+            if (value.isNotEmpty()) chunks.add(value)
+            pending = StringBuilder()
+        }
         for (sentence in sentences) {
             var remaining = sentence.trim()
-            while (remaining.length > 90) {
-                var cut = maxOf(remaining.lastIndexOf(' ', 90), remaining.lastIndexOf(',', 90))
-                if (cut < 30) cut = remaining.lastIndexOf(' ', 90)
-                if (cut < 1) cut = minOf(90, remaining.length)
-                chunks.add(remaining.substring(0, cut).trim())
+            while (remaining.length > 160) {
+                val room = (160 - pending.length - if (pending.isNotEmpty()) 1 else 0).coerceAtLeast(40)
+                var cut = remaining.lastIndexOf(' ', minOf(room, remaining.length - 1))
+                if (cut < 40) cut = remaining.lastIndexOf(' ', minOf(160, remaining.length - 1))
+                if (cut < 1) cut = minOf(160, remaining.length)
+                if (pending.isNotEmpty()) { pending.append(' '); pending.append(remaining.substring(0, cut).trim()); flushPending() }
+                else chunks.add(remaining.substring(0, cut).trim())
                 remaining = remaining.substring(cut).trim()
             }
-            if (remaining.isNotEmpty()) chunks.add(remaining)
+            if (remaining.isNotEmpty()) {
+                val combinedLength = if (pending.isEmpty()) remaining.length else pending.length + 1 + remaining.length
+                if (combinedLength <= 160) { if (pending.isNotEmpty()) pending.append(' '); pending.append(remaining) }
+                else { flushPending(); pending.append(remaining) }
+            }
         }
+        flushPending()
         return chunks.ifEmpty { listOf(text.trim()) }
     }
 
-'''
     if anchor not in s:
         raise SystemExit("Não encontrei speak() para adicionar divisão em frases.")
     s = s.replace(anchor, helper + anchor, 1)
