@@ -140,14 +140,14 @@ replacement = r'''                val speakerCount = current.numSpeakers()
                         "; chunks=" + pieces.size + "; chars=" + cleanText.length
                 )
 
+                val finalTrack = track ?: error("Nenhum áudio foi enviado ao AudioTrack.")
                 val playbackDeadline = SystemClock.elapsedRealtime() +
                     ((totalSamples * 1000L / outputSampleRate) + 8000L)
-                while (track != null &&
-                    track.playbackHeadPosition.toLong() < totalSamples &&
+                while (finalTrack.playbackHeadPosition.toLong() < totalSamples &&
                     SystemClock.elapsedRealtime() < playbackDeadline) {
                     Thread.sleep(20)
                 }
-                track?.stop()'''
+                finalTrack.stop()'''
 s = s[:start] + replacement + s[end:]
 
 # Preserve the diagnostic panel API, but show a relative first-audio delay rather
