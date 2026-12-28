@@ -10,8 +10,11 @@ old_result = 'val result = piperPhonemizeText(text, "pt")'
 new_result = 'val result = requireNotNull(piperPhonemizeText(text, "pt")) { "Piper não retornou resultado." }'
 if old_result in s:
     s = s.replace(old_result, new_result, 1)
+elif 'val result = piperPhonemizeText(text, "pt")' in s and '?: error(' in s:
+    # Alpha 6.15 already unwraps the nullable result with an Elvis operator.
+    pass
 else:
-    raise SystemExit("Não encontrei a declaração do resultado Piper para corrigir nulabilidade.")
+    raise SystemExit("Não encontrei uma declaração Piper reconhecida para validar nulabilidade.")
 
 # Piper's registered language key is Portuguese ("pt").
 s = s.replace('piperPhonemizeText(text, "pt-br")', 'piperPhonemizeText(text, "pt")')
