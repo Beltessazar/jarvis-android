@@ -101,9 +101,11 @@ replacement = r'''                val speakerCount = current.numSpeakers()
                         diagAudioStartMs = SystemClock.elapsedRealtime() - utteranceStarted
                         diagUpdatedAt = System.currentTimeMillis()
                         android.util.Log.i("JarvisLatency", "first_audio_after_ms=" + diagAudioStartMs)
-                        track.play()
+                        val startedTrack = track ?: error("AudioTrack não foi criado.")
+                        startedTrack.play()
                     }
 
+                    val outputTrack = track ?: error("AudioTrack não inicializado.")
                     val chunk = ShortArray(4096)
                     var offset = 0
                     while (offset < samples.size) {
@@ -113,7 +115,7 @@ replacement = r'''                val speakerCount = current.numSpeakers()
                         }
                         var written = 0
                         while (written < count) {
-                            val n = track.write(chunk, written, count - written, AudioTrack.WRITE_BLOCKING)
+                            val n = outputTrack.write(chunk, written, count - written, AudioTrack.WRITE_BLOCKING)
                             if (n < 0) error("Falha ao enviar áudio para a saída do aparelho: " + n)
                             written += n
                         }
