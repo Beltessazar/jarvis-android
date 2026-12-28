@@ -1,4 +1,4 @@
-name: Build J.A.R.V.I.S. Android APK - 0.1.0-alpha.5 # Kokoro latency diagnostics
+name: Build J.A.R.V.I.S. Android APK - 0.1.0-alpha.6 # Kokoro latency diagnostics
 
 on:
   workflow_dispatch:
@@ -113,8 +113,18 @@ jobs:
       - name: Add removable in-app Kokoro latency panel
         run: python android-overrides/alpha619_in_app_latency_panel.py
 
-      - name: Stream Kokoro speech phrase by phrase
+      - name: Stream Kokoro speech with natural grouped phrases
         run: python android-overrides/alpha620_kokoro_sentence_streaming.py
+
+      - name: Configure permanent release signing
+        run: python android-overrides/alpha621_stable_signing.py
+
+      - name: Decode permanent signing key
+        env:
+          JARVIS_KEYSTORE_BASE64: ${{ secrets.JARVIS_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$JARVIS_KEYSTORE_BASE64"
+          echo "$JARVIS_KEYSTORE_BASE64" | base64 --decode > jarvis-android-native/app/jarvis-release.jks
 
       - uses: actions/setup-java@v4
         with:
@@ -153,15 +163,23 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build and name J.A.R.V.I.S. 0.1.0-alpha.5 APK
+      - name: Build and name signed J.A.R.V.I.S. 0.1.0-alpha.6 APK
         working-directory: jarvis-android-native
+        env:
+          JARVIS_KEYSTORE_PATH: app/jarvis-release.jks
+          JARVIS_KEYSTORE_PASSWORD: ${{ secrets.JARVIS_KEYSTORE_PASSWORD }}
+          JARVIS_KEY_ALIAS: ${{ secrets.JARVIS_KEY_ALIAS }}
+          JARVIS_KEY_PASSWORD: ${{ secrets.JARVIS_KEY_PASSWORD }}
         run: |
-          gradle :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.0.1.0-alpha.5.apk
+          test -n "$JARVIS_KEYSTORE_PASSWORD"
+          test -n "$JARVIS_KEY_ALIAS"
+          test -n "$JARVIS_KEY_PASSWORD"
+          gradle :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/J.A.R.V.I.S.0.1.0-alpha.6.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: J.A.R.V.I.S.0.1.0-alpha.5
-          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.0.1.0-alpha.5.apk
+          name: J.A.R.V.I.S.0.1.0-alpha.6
+          path: jarvis-android-native/app/build/outputs/apk/release/J.A.R.V.I.S.0.1.0-alpha.6.apk
           if-no-files-found: error
           retention-days: 14
