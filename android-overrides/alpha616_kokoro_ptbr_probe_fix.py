@@ -6,10 +6,12 @@ kt = root / "java/com/jarvis/android/KokoroOfflineTts.kt"
 s = kt.read_text(encoding="utf-8")
 
 # Force a non-null local because Piper's Kotlin wrapper exposes a nullable result.
-old_result = 'val result = piperPhonemizeText(text, "pt")'
-new_result = 'val result = requireNotNull(piperPhonemizeText(text, "pt")) { "Piper não retornou resultado." }'
-if old_result in s:
-    s = s.replace(old_result, new_result, 1)
+# PiperPhonemizeResult is nullable in this library version; unwrap it before use.
+pattern = r'val result = piperPhonemizeText\\(text, "pt"\\)'
+replacement = 'val result = requireNotNull(piperPhonemizeText(text, "pt")) { "Piper não retornou resultado." }'
+s, count = re.subn(pattern, lambda _: replacement, s, count=1)
+if count != 1:
+    raise SystemExit("Não encontrei a declaração do resultado Piper para corrigir nulabilidade.")
 
 # Piper's registered language key is Portuguese ("pt").
 s = s.replace('piperPhonemizeText(text, "pt-br")', 'piperPhonemizeText(text, "pt")')
