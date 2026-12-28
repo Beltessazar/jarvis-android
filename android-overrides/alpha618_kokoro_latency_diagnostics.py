@@ -5,9 +5,9 @@ kt = root / "java/com/jarvis/android/KokoroOfflineTts.kt"
 s = kt.read_text(encoding="utf-8")
 
 # Measure Piper phonemization independently from Kokoro synthesis.
-old = '        val result = piperPhonemizeText(text, "pt")'
+old = '        val result = requireNotNull(piperPhonemizeText(text, "pt")) { "Piper não retornou resultado." }'
 new = '''        val phonemizeStarted = android.os.SystemClock.elapsedRealtime()
-        val result = piperPhonemizeText(text, "pt")
+        val result = requireNotNull(piperPhonemizeText(text, "pt")) { "Piper não retornou resultado." }
         android.util.Log.i("JarvisLatency", "piper_ms=" +
             (android.os.SystemClock.elapsedRealtime() - phonemizeStarted) +
             "; chars=" + text.length)'''
