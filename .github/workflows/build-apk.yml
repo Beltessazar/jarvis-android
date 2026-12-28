@@ -1,4 +1,4 @@
-name: Build J.A.R.V.I.S. Android APK - 0.1.0-alpha.3
+name: Build J.A.R.V.I.S. Android APK - 0.1.0-alpha.3 # Kokoro latency diagnostics
 
 on:
   workflow_dispatch:
