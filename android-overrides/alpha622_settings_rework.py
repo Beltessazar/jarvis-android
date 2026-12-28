@@ -47,7 +47,7 @@ if 'id="jarvis-settings-rework-v1"' not in s:
    const t=clean(e.innerText||e.textContent);
    return t.includes('qual voz eu uso?')&&t.includes('charon')&&t.includes('puck');
   }).sort((a,b)=>(a.innerText||a.textContent||'').length-(b.innerText||b.textContent||'').length)[0];
-  if(legacy){let box=legacy;for(let i=0;i<4&&box.parentElement&&box.parentElement!==cfg;i++)box=box.parentElement;box.remove()}
+  if(legacy)legacy.remove()
   if($('jarvis-personalization-tab-panel'))return true;
   const first=tabButtons.find(b=>b!==eleven);
   if(!first)return false;
@@ -81,18 +81,21 @@ if 'id="jarvis-settings-rework-v1"' not in s:
    cfg.querySelectorAll('[role="tabpanel"],.aba-conteudo,.tab-content,[data-tab-panel],[data-pane]').forEach(e=>{if(!panes.includes(e))panes.push(e)});
    return panes;
   };
+  const hiddenOriginal=[];
+  function restoreOriginal(){hiddenOriginal.forEach(e=>{e.hidden=false;e.style.removeProperty('display')});hiddenOriginal.length=0;allPanes().forEach(e=>{e.hidden=false;e.style.removeProperty('display')})}
   function showCustom(){
    const general=tabButtons.find(b=>clean(b.textContent)==='geral');
    if(general)general.click();
    setTimeout(()=>{
-    allPanes().forEach(e=>{e.hidden=true;e.style.display='none'});
+    allPanes().forEach(e=>{if(e!==panel){e.hidden=true;e.style.display='none'}});
+    [...body.children].forEach(e=>{if(e!==panel){hiddenOriginal.push(e);e.hidden=true;e.style.display='none'}});
     panel.hidden=false;panel.style.display='block';
     tabs.querySelectorAll('button,[role="tab"],a').forEach(b=>{b.classList.remove('active','selecionada','ativo');b.setAttribute('aria-selected',String(b===custom))});
     custom.classList.add('active');
    },0);
   }
   custom.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();showCustom()},true);
-  tabs.addEventListener('click',e=>{if(!custom.contains(e.target)){panel.hidden=true;panel.style.display='none'}},true);
+  tabs.addEventListener('click',e=>{if(!custom.contains(e.target)){panel.hidden=true;panel.style.display='none';restoreOriginal()}},true);
   $('jp-open-visual').addEventListener('click',()=>{const b=$('btn-trocar');if(b)b.click();else{const chooser=$('seletor-visuais');if(chooser)chooser.style.display='flex'}});
   function updateVoiceCards(selected){panel.querySelectorAll('[data-voice-card]').forEach(c=>c.classList.toggle('selected',c.dataset.voiceCard===selected))}
   let selectedVoice='pm_alex';try{const state=native('kokoro_status');if(state.voice)selectedVoice=state.voice}catch(_){}
