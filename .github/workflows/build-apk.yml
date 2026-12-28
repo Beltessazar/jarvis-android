@@ -1,4 +1,4 @@
-name: Build Jarvis Android APK - Alpha 6.16 Kokoro Portuguese phonemizer and probe fix
+name: Build J.A.R.V.I.S. Android APK - 0.1.0-alpha.2
 
 on:
   workflow_dispatch:
@@ -101,6 +101,12 @@ jobs:
       - name: Add Piper phonemizer for Brazilian Portuguese Kokoro on Sherpa 2.x
         run: python android-overrides/alpha615_kokoro_piper_phonemizer.py
 
+      - name: Apply Alpha 6.16 Piper Portuguese phonemizer and audio probe validation
+        run: python android-overrides/alpha616_kokoro_ptbr_probe_fix.py
+
+      - name: Apply SemVer app version metadata
+        run: python android-overrides/alpha617_semver_metadata.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -138,15 +144,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build and name J.A.R.V.I.S. Alpha 6.16 APK
+      - name: Build and name J.A.R.V.I.S. 0.1.0-alpha.2 APK
         working-directory: jarvis-android-native
         run: |
           gradle :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.16.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.0.1.0-alpha.2.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: J.A.R.V.I.S.Alpha.6.16
+          name: J.A.R.V.I.S.0.1.0-alpha.2
           path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.16.apk
           if-no-files-found: error
           retention-days: 14
