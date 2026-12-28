@@ -11,7 +11,7 @@ if "signingConfigs.create(\"jarvisStable\")" not in s:
 android {
     signingConfigs {
         create("jarvisStable") {
-            storeFile = file(System.getenv("JARVIS_KEYSTORE_PATH") ?: "jarvis-release.jks")
+            storeFile = rootProject.file(System.getenv("JARVIS_KEYSTORE_PATH") ?: "app/jarvis-release.jks")
             storePassword = System.getenv("JARVIS_KEYSTORE_PASSWORD")
             keyAlias = System.getenv("JARVIS_KEY_ALIAS")
             keyPassword = System.getenv("JARVIS_KEY_PASSWORD")
