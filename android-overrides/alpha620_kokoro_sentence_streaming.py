@@ -68,80 +68,111 @@ replacement = r'''                val speakerCount = current.numSpeakers()
                     24000, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT
                 ).coerceAtLeast(4096)
 
-                for ((pieceIndex, piece) in pieces.withIndex()) {
-                    val phonemes = phonemeCodepoints(piece)
-                    if (phonemes.isEmpty() || phonemes.all { it.isEmpty() }) {
-                        error("Piper não produziu fonemas utilizáveis para a frase " + (pieceIndex + 1))
-                    }
-                    val genConfig = GenerationConfig(
-                        sid = sid, speed = 1.0f, phonemeCodepoints = phonemes
-                    )
-                    val synthesisStarted = SystemClock.elapsedRealtime()
-                    val audio = current.generateWithConfig("", genConfig)
-                    val synthesisMs = SystemClock.elapsedRealtime() - synthesisStarted
-                    totalSynthesisMs += synthesisMs
-                    val samples = audio.samples
-                    val sampleRate = audio.sampleRate
-                    if (samples.isEmpty() || sampleRate <= 0) {
-                        error("Kokoro não gerou áudio válido para a frase " + (pieceIndex + 1))
-                    }
-                    if (outputSampleRate == 0) outputSampleRate = sampleRate
-                    if (sampleRate != outputSampleRate) error("A taxa de áudio mudou durante a fala.")
-
-                    if (track == null) {
-                        val minBuffer = AudioTrack.getMinBufferSize(
-                            sampleRate, AudioFormat.CHANNEL_OUT_MONO,
-                            AudioFormat.ENCODING_PCM_16BIT
-                        ).coerceAtLeast(minBufferBase)
-                        track = AudioTrack.Builder()
-                            .setAudioAttributes(
-                                AudioAttributes.Builder()
-                                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                                    .build()
-                            )
-                            .setAudioFormat(
-                                AudioFormat.Builder()
-                                    .setSampleRate(sampleRate)
-                                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                                    .build()
-                            )
-                            .setBufferSizeInBytes(minBuffer * 4)
-                            .setTransferMode(AudioTrack.MODE_STREAM)
-                            .build()
-
-                        // First audible output begins after only the first phrase is synthesized.
-                        diagAudioStartMs = SystemClock.elapsedRealtime() - utteranceStarted
-                        diagUpdatedAt = System.currentTimeMillis()
-                        android.util.Log.i("JarvisLatency", "first_audio_after_ms=" + diagAudioStartMs)
-                        val startedTrack = track ?: error("AudioTrack não foi criado.")
-                        startedTrack.play()
-                    }
-
-                    val outputTrack = track ?: error("AudioTrack não inicializado.")
-                    val chunk = ShortArray(4096)
-                    var offset = 0
-                    while (offset < samples.size) {
-                        val count = minOf(chunk.size, samples.size - offset)
-                        for (i in 0 until count) {
-                            chunk[i] = (samples[offset + i].coerceIn(-1f, 1f) * 32767f).toInt().toShort()
-                        }
-                        var written = 0
-                        while (written < count) {
-                            val n = outputTrack.write(chunk, written, count - written, AudioTrack.WRITE_BLOCKING)
-                            if (n < 0) error("Falha ao enviar áudio para a saída do aparelho: " + n)
-                            written += n
-                        }
-                        offset += count
-                    }
-                    totalSamples += samples.size.toLong()
-                    android.util.Log.i(
-                        "JarvisLatency",
-                        "kokoro_chunk_ms=" + synthesisMs + "; chunk=" + (pieceIndex + 1) +
-                            "/" + pieces.size + "; chars=" + piece.length
-                    )
+                val firstPiece = pieces.first()
+                val firstPhonemes = phonemeCodepoints(firstPiece)
+                if (firstPhonemes.isEmpty() || firstPhonemes.all { it.isEmpty() }) {
+                    error("Piper não produziu fonemas utilizáveis para a primeira frase.")
                 }
+                val firstConfig = GenerationConfig(sid = sid, speed = 1.0f, phonemeCodepoints = firstPhonemes)
+                val firstStarted = SystemClock.elapsedRealtime()
+                val firstAudio = current.generateWithConfig("", firstConfig)
+                totalSynthesisMs += SystemClock.elapsedRealtime() - firstStarted
+                val sampleRate = firstAudio.sampleRate
+                if (firstAudio.samples.isEmpty() || sampleRate <= 0) error("Kokoro não gerou áudio válido para a primeira frase.")
+                outputSampleRate = sampleRate
+
+                val minBuffer = AudioTrack.getMinBufferSize(
+                    sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT
+                ).coerceAtLeast(minBufferBase)
+                track = AudioTrack.Builder()
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build()
+                    )
+                    .setAudioFormat(
+                        AudioFormat.Builder()
+                            .setSampleRate(sampleRate)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .build()
+                    )
+                    .setBufferSizeInBytes(minBuffer * 4)
+                    .setTransferMode(AudioTrack.MODE_STREAM)
+                    .build()
+
+                diagAudioStartMs = SystemClock.elapsedRealtime() - utteranceStarted
+                diagUpdatedAt = System.currentTimeMillis()
+                android.util.Log.i("JarvisLatency", "first_audio_after_ms=" + diagAudioStartMs)
+                val outputTrack = track ?: error("AudioTrack não inicializado.")
+                outputTrack.play()
+
+                fun toPcm(samples: FloatArray): ByteArray {
+                    val bytes = ByteArray(samples.size * 2)
+                    for (i in samples.indices) {
+                        val value = (samples[i].coerceIn(-1f, 1f) * 32767f).toInt()
+                        bytes[i * 2] = (value and 0xff).toByte()
+                        bytes[i * 2 + 1] = ((value shr 8) and 0xff).toByte()
+                    }
+                    return bytes
+                }
+                fun writePcm(bytes: ByteArray) {
+                    var offset = 0
+                    while (offset < bytes.size) {
+                        val n = outputTrack.write(bytes, offset, bytes.size - offset, AudioTrack.WRITE_BLOCKING)
+                        if (n < 0) error("Falha ao enviar áudio para a saída do aparelho: " + n)
+                        offset += n
+                    }
+                }
+
+                val firstPcm = toPcm(firstAudio.samples)
+                totalSamples += firstAudio.samples.size.toLong()
+                android.util.Log.i("JarvisLatency", "kokoro_chunk_ms=" + (SystemClock.elapsedRealtime() - firstStarted) +
+                    "; chunk=1/" + pieces.size + "; chars=" + firstPiece.length)
+
+                // A dedicated producer synthesizes upcoming phrases while AudioTrack
+                // continuously consumes already-generated PCM from a small queue.
+                val pcmQueue = java.util.concurrent.ArrayBlockingQueue<ByteArray>(2)
+                val producerError = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
+                val producer = Thread({
+                    try {
+                        for (pieceIndex in 1 until pieces.size) {
+                            val piece = pieces[pieceIndex]
+                            val phonemes = phonemeCodepoints(piece)
+                            if (phonemes.isEmpty() || phonemes.all { it.isEmpty() }) {
+                                error("Piper não produziu fonemas utilizáveis para a frase " + (pieceIndex + 1))
+                            }
+                            val config = GenerationConfig(sid = sid, speed = 1.0f, phonemeCodepoints = phonemes)
+                            val started = SystemClock.elapsedRealtime()
+                            val audio = current.generateWithConfig("", config)
+                            val elapsed = SystemClock.elapsedRealtime() - started
+                            if (audio.samples.isEmpty() || audio.sampleRate != outputSampleRate) {
+                                error("Kokoro gerou áudio inválido ou com taxa diferente no trecho " + (pieceIndex + 1))
+                            }
+                            totalSynthesisMs += elapsed
+                            android.util.Log.i("JarvisLatency", "kokoro_chunk_ms=" + elapsed +
+                                "; chunk=" + (pieceIndex + 1) + "/" + pieces.size + "; chars=" + piece.length)
+                            pcmQueue.put(toPcm(audio.samples))
+                        }
+                    } catch (e: Throwable) {
+                        producerError.set(e)
+                    } finally {
+                        try { pcmQueue.put(ByteArray(0)) } catch (_: InterruptedException) {}
+                    }
+                }, "jarvis-kokoro-producer")
+
+                producer.start()
+                writePcm(firstPcm)
+                while (true) {
+                    val nextPcm = pcmQueue.take()
+                    if (nextPcm.isEmpty()) break
+                    totalSamples += nextPcm.size / 2L
+                    writePcm(nextPcm)
+                }
+                producer.join()
+                producerError.get()?.let { throw it }
+
 
                 diagPiperMs = diagPiperMs.coerceAtLeast(0L)
                 diagKokoroMs = totalSynthesisMs
