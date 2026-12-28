@@ -1,4 +1,4 @@
-name: Build J.A.R.V.I.S. Android APK - 0.1.0-alpha.4 # Kokoro latency diagnostics
+name: Build J.A.R.V.I.S. Android APK - 0.1.0-alpha.5 # Kokoro latency diagnostics
 
 on:
   workflow_dispatch:
@@ -113,6 +113,9 @@ jobs:
       - name: Add removable in-app Kokoro latency panel
         run: python android-overrides/alpha619_in_app_latency_panel.py
 
+      - name: Stream Kokoro speech phrase by phrase
+        run: python android-overrides/alpha620_kokoro_sentence_streaming.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -150,15 +153,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build and name J.A.R.V.I.S. 0.1.0-alpha.4 APK
+      - name: Build and name J.A.R.V.I.S. 0.1.0-alpha.5 APK
         working-directory: jarvis-android-native
         run: |
           gradle :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.0.1.0-alpha.4.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.0.1.0-alpha.5.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: J.A.R.V.I.S.0.1.0-alpha.4
-          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.0.1.0-alpha.4.apk
+          name: J.A.R.V.I.S.0.1.0-alpha.5
+          path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.0.1.0-alpha.5.apk
           if-no-files-found: error
           retention-days: 14
