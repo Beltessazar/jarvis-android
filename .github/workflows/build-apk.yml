@@ -2,8 +2,6 @@ name: Build J.A.R.V.I.S. Android APK - 0.1.0-alpha.6 # Kokoro latency diagnostic
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
 
 permissions:
   contents: read
