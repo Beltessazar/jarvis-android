@@ -5,16 +5,18 @@ root = Path("jarvis-android-native/app/src/main")
 kt = root / "java/com/jarvis/android/KokoroOfflineTts.kt"
 s = kt.read_text(encoding="utf-8")
 
-# PiperPhonemizeResult is nullable in this library version; unwrap it before use.
+# PiperPhonemizeResult is nullable; Alpha 6.15 already unwraps it with Elvis.
 old_result = 'val result = piperPhonemizeText(text, "pt")'
 new_result = 'val result = requireNotNull(piperPhonemizeText(text, "pt")) { "Piper não retornou resultado." }'
 if old_result in s:
     s = s.replace(old_result, new_result, 1)
-elif 'val result = piperPhonemizeText(text, "pt")' in s and '?: error(' in s:
-    # Alpha 6.15 already unwraps the nullable result with an Elvis operator.
+elif re.search(r'val result = piperPhonemizeText\\(text, "pt-br"\\)\\s*\\?:\\s*error', s):
+    # Existing Alpha 6.15 null guard is preserved; language is normalized below.
+    pass
+elif re.search(r'val result = piperPhonemizeText\\(text, "pt"\\)\\s*\\?:\\s*error', s):
     pass
 else:
-    raise SystemExit("Não encontrei uma declaração Piper reconhecida para validar nulabilidade.")
+    raise SystemExit("Não encontrei a declaração Piper nem a validação nula existente.")
 
 # Piper's registered language key is Portuguese ("pt").
 s = s.replace('piperPhonemizeText(text, "pt-br")', 'piperPhonemizeText(text, "pt")')
