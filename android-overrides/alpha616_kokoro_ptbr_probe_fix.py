@@ -5,20 +5,21 @@ root = Path("jarvis-android-native/app/src/main")
 kt = root / "java/com/jarvis/android/KokoroOfflineTts.kt"
 s = kt.read_text(encoding="utf-8")
 
-# PiperPhonemizeResult is nullable; Alpha 6.15 already unwraps it with Elvis.
-old_result = 'val result = piperPhonemizeText(text, "pt")'
-new_result = 'val result = requireNotNull(piperPhonemizeText(text, "pt")) { "Piper não retornou resultado." }'
-if old_result in s:
-    s = s.replace(old_result, new_result, 1)
-elif 'val result = piperPhonemizeText(text, "pt-br")' in s and '?: error(' in s:
-    # Existing Alpha 6.15 null guard is preserved; language is normalized below.
-    pass
-elif 'val result = piperPhonemizeText(text, "pt")' in s and '?: error(' in s:
-    pass
-else:
-    raise SystemExit("Não encontrei a declaração Piper nem a validação nula existente.")
+# PiperPhonemizeResult is nullable in the Java/Kotlin binding.
+# Replace the entire declaration line, including the earlier Elvis guard, with a
+# non-null local so all subsequent property/method access is type-safe.
+lines = s.splitlines()
+found_result = False
+for index, line in enumerate(lines):
+    if 'val result = piperPhonemizeText(text,' in line:
+        lines[index] = '        val result = requireNotNull(piperPhonemizeText(text, "pt")) { "Piper não retornou resultado." }'
+        found_result = True
+        break
+if not found_result:
+    raise SystemExit("Não encontrei a declaração do resultado Piper.")
+s = "\\n".join(lines) + "\\n"
 
-# Piper's registered language key is Portuguese ("pt").
+# Normalize the Piper language key used by the rest of this patch.
 s = s.replace('piperPhonemizeText(text, "pt-br")', 'piperPhonemizeText(text, "pt")')
 
 # Validate Piper's output before it reaches Sherpa.
