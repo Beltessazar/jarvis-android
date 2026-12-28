@@ -17,7 +17,7 @@ for index, line in enumerate(lines):
         break
 if not found_result:
     raise SystemExit("Não encontrei a declaração do resultado Piper.")
-s = "\\n".join(lines) + "\\n"
+s = "\n".join(lines) + "\n"
 
 # Normalize the Piper language key used by the rest of this patch.
 s = s.replace('piperPhonemizeText(text, "pt-br")', 'piperPhonemizeText(text, "pt")')
