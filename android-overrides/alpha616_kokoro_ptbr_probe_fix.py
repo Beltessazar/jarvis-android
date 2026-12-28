@@ -10,10 +10,10 @@ old_result = 'val result = piperPhonemizeText(text, "pt")'
 new_result = 'val result = requireNotNull(piperPhonemizeText(text, "pt")) { "Piper não retornou resultado." }'
 if old_result in s:
     s = s.replace(old_result, new_result, 1)
-elif re.search(r'val result = piperPhonemizeText\\(text, "pt-br"\\)\\s*\\?:\\s*error', s):
+elif 'val result = piperPhonemizeText(text, "pt-br")' in s and '?: error(' in s:
     # Existing Alpha 6.15 null guard is preserved; language is normalized below.
     pass
-elif re.search(r'val result = piperPhonemizeText\\(text, "pt"\\)\\s*\\?:\\s*error', s):
+elif 'val result = piperPhonemizeText(text, "pt")' in s and '?: error(' in s:
     pass
 else:
     raise SystemExit("Não encontrei a declaração Piper nem a validação nula existente.")
