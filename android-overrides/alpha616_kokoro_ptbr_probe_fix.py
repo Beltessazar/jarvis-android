@@ -5,6 +5,12 @@ root = Path("jarvis-android-native/app/src/main")
 kt = root / "java/com/jarvis/android/KokoroOfflineTts.kt"
 s = kt.read_text(encoding="utf-8")
 
+# Force a non-null local because Piper's Kotlin wrapper exposes a nullable result.
+old_result = 'val result = piperPhonemizeText(text, "pt")'
+new_result = 'val result = requireNotNull(piperPhonemizeText(text, "pt")) { "Piper não retornou resultado." }'
+if old_result in s:
+    s = s.replace(old_result, new_result, 1)
+
 # Piper's registered language key is Portuguese ("pt").
 s = s.replace('piperPhonemizeText(text, "pt-br")', 'piperPhonemizeText(text, "pt")')
 
