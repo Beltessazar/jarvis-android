@@ -1,4 +1,4 @@
-name: Build Jarvis Android APK - Alpha 6.15 Kokoro Portuguese phonemizer fix
+name: Build Jarvis Android APK - Alpha 6.16 Kokoro Portuguese phonemizer and probe fix
 
 on:
   workflow_dispatch:
@@ -138,15 +138,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build and name J.A.R.V.I.S. Alpha 6.15 APK
+      - name: Build and name J.A.R.V.I.S. Alpha 6.16 APK
         working-directory: jarvis-android-native
         run: |
           gradle :app:assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.15.apk
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.16.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: J.A.R.V.I.S.Alpha.6.15
+          name: J.A.R.V.I.S.Alpha.6.16
           path: jarvis-android-native/app/build/outputs/apk/debug/J.A.R.V.I.S.Alpha.6.15.apk
           if-no-files-found: error
           retention-days: 14
