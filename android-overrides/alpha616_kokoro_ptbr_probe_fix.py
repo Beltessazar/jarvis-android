@@ -23,12 +23,11 @@ if old not in s:
     raise SystemExit("Não encontrei o bloco de validação do Piper.")
 s = s.replace(old, new, 1)
 
-# Alpha 6.15 did not convert the startup probe; replace that text-based probe too.
-pattern = re.compile(r'''                val probe = created\.generateWithConfig\(
-                    "Olá\. Teste de voz do JARVIS\.",
-                    GenerationConfig\(sid = 43, speed = 1\.0f, silenceScale = 0\.2f\)
-                \)''')
-replacement = '''                val probePhonemes = phonemeCodepoints("Olá. Teste de voz do JARVIS.")
+# Alpha 6.15 already phonemizes the startup probe; validate that same path.
+old_probe = '''                val probePhonemes = phonemeCodepoints("Olá. Teste de voz do JARVIS.")
+                val probeConfig = GenerationConfig(sid = 43, speed = 1.0f, phonemeCodepoints = probePhonemes)
+                val probe = created.generateWithConfig("", probeConfig)'''
+new_probe = '''                val probePhonemes = phonemeCodepoints("Olá. Teste de voz do JARVIS.")
                 val probeConfig = GenerationConfig(
                     sid = 43,
                     speed = 1.0f,
@@ -42,10 +41,10 @@ replacement = '''                val probePhonemes = phonemeCodepoints("Olá. Te
                         ", phonemeSentences=" + probePhonemes.size)
                 }
                 android.util.Log.i("JarvisKokoro", "probe OK; samples=" + probe.samples.size +
-                    "; sampleRate=" + probe.sampleRate + "; phonemeSentences=" + probePhonemes.size)'''
-s, count = pattern.subn(replacement, s, count=1)
-if count != 1:
-    raise SystemExit("Não encontrei exatamente o autoteste Kokoro ainda baseado em texto.")
+                    "; sampleRate=" + probe.sampleRate + "; phonemeSentences=" + probePhonemes.size)
+if old_probe not in s:
+    raise SystemExit("Bloco de probe da Alpha 6.15 não encontrado.")
+s = s.replace(old_probe, new_probe, 1)
 
 # Reject empty/invalid phonemization and invalid audio metadata before AudioTrack.
 old = '''                val audio = current.generateWithConfig("", genConfig)
