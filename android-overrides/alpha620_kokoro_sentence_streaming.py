@@ -38,6 +38,7 @@ if "private fun splitSpeechChunks(" not in s:
         flushPending()
         return chunks.ifEmpty { listOf(text.trim()) }
     }
+'''
 
     if anchor not in s:
         raise SystemExit("Não encontrei speak() para adicionar divisão em frases.")
