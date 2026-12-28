@@ -7,7 +7,7 @@ s = kt.read_text(encoding="utf-8")
 
 # Force a non-null local because Piper's Kotlin wrapper exposes a nullable result.
 # PiperPhonemizeResult is nullable in this library version; unwrap it before use.
-pattern = r'val result = piperPhonemizeText\\(text, "pt"\\)'
+pattern = r'val result = piperPhonemizeText\(text, "pt"\)'
 replacement = 'val result = requireNotNull(piperPhonemizeText(text, "pt")) { "Piper não retornou resultado." }'
 s, count = re.subn(pattern, lambda _: replacement, s, count=1)
 if count != 1:
