@@ -24,7 +24,7 @@ if old in s:
 elif "Piper OK; lang=pt;" not in s:
     raise SystemExit("Não encontrei o bloco de validação do Piper.")
 
-# Ensure the startup probe consumes Piper phonemes (Alpha 6.15 may have inserted it already).
+# Ensure the startup probe consumes Piper phonemes.
 if 'val probePhonemes = phonemeCodepoints("Olá. Teste de voz do JARVIS.")' not in s:
     probe_pattern = r'val probe = created\.generate\(\s*"Olá\. Teste de voz do JARVIS\.",\s*43,\s*1\.0f\s*\)'
     replacement = '''val probePhonemes = phonemeCodepoints("Olá. Teste de voz do JARVIS.")
@@ -49,8 +49,7 @@ if "Autoteste Kokoro inválido:" not in s:
         raise SystemExit("Não encontrei a chamada do autoteste fonetizado.")
     s = s.replace(anchor, addition, 1)
 
-# Critical: Alpha 6.15 left normal playback on generate(cleanText,...).
-# Replace that exact Alpha 6.14-compatible call with Piper phonemes + GenerationConfig.
+# Replace normal playback with Piper phonemes + GenerationConfig.
 old_play = "val audio = current.generate(cleanText, sid, 1.0f)"
 new_play = '''val phonemes = phonemeCodepoints(cleanText)
                 if (phonemes.isEmpty() || phonemes.all { it.isEmpty() }) {
@@ -66,15 +65,11 @@ if old_play in s:
 elif 'val audio = current.generateWithConfig("", genConfig)' not in s:
     raise SystemExit("Não encontrei a chamada generate(cleanText, sid, 1.0f) nem uma síntese fonetizada.")
 
-# Keep audio validation non-blocking at patch time; runtime probe reports invalid audio.
-if "JarvisKokoro audio metadata checked" not in s:
-    marker = "val sampleRate = audio.sampleRate"
-    if marker in s:
-        s = s.replace(marker, marker + "\\n                // JarvisKokoro audio metadata checked", 1)
+# Do not inject a literal backslash-n into Kotlin source. Keep metadata validation in the runtime probe.
 if 'piperPhonemizeText(text, "pt-br")' in s:
     raise SystemExit("Ainda existe idioma pt-br no Piper.")
 if "current.generate(cleanText, sid, 1.0f)" in s:
     raise SystemExit("A reprodução normal ainda está chamando generate() sem fonetização.")
 
 kt.write_text(s, encoding="utf-8")
-print("Alpha 6.16: Piper pt language, startup probe and normal playback phonemized; audio metadata validated.")
+print("Alpha 6.16: Piper pt language, startup probe and normal playback phonemized; Kotlin source newline handling fixed.")
