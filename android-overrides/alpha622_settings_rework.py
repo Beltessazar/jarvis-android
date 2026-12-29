@@ -82,20 +82,45 @@ if 'id="jarvis-settings-rework-v1"' not in s:
    return panes;
   };
   const hiddenOriginal=[];
-  function restoreOriginal(){hiddenOriginal.forEach(e=>{e.hidden=false;e.style.removeProperty('display')});hiddenOriginal.length=0;allPanes().forEach(e=>{e.hidden=false;e.style.removeProperty('display')})}
+  let customVisible=false;
+  function restoreOriginal(){
+   hiddenOriginal.forEach(item=>{
+    item.el.hidden=item.hidden;
+    item.el.style.display=item.display;
+   });
+   hiddenOriginal.length=0;
+   customVisible=false;
+  }
   function showCustom(){
+   if(customVisible)return;
    const general=tabButtons.find(b=>clean(b.textContent)==='geral');
    if(general)general.click();
    setTimeout(()=>{
-    allPanes().forEach(e=>{if(e!==panel){e.hidden=true;e.style.display='none'}});
-    [...body.children].forEach(e=>{if(e!==panel){hiddenOriginal.push(e);e.hidden=true;e.style.display='none'}});
-    panel.hidden=false;panel.style.display='block';
-    tabs.querySelectorAll('button,[role="tab"],a').forEach(b=>{b.classList.remove('active','selecionada','ativo');b.setAttribute('aria-selected',String(b===custom))});
+    // Save the exact prior state. Never force all original panes visible when leaving this tab.
+    [...body.children].forEach(el=>{
+     if(el===panel)return;
+     hiddenOriginal.push({el,hidden:el.hidden,display:el.style.display});
+     el.hidden=true;
+     el.style.display='none';
+    });
+    panel.hidden=false;
+    panel.style.display='block';
+    customVisible=true;
+    tabs.querySelectorAll('button,[role="tab"],a').forEach(b=>{
+     b.classList.remove('active','selecionada','ativo');
+     b.setAttribute('aria-selected',String(b===custom));
+    });
     custom.classList.add('active');
    },0);
   }
   custom.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();showCustom()},true);
-  tabs.addEventListener('click',e=>{if(!custom.contains(e.target)){panel.hidden=true;panel.style.display='none';restoreOriginal()}},true);
+  tabs.addEventListener('click',e=>{
+   if(!custom.contains(e.target)){
+    panel.hidden=true;
+    panel.style.display='none';
+    restoreOriginal();
+   }
+  },true);
   $('jp-open-visual').addEventListener('click',()=>{const b=$('btn-trocar');if(b)b.click();else{const chooser=$('seletor-visuais');if(chooser)chooser.style.display='flex'}});
   function updateVoiceCards(selected){panel.querySelectorAll('[data-voice-card]').forEach(c=>c.classList.toggle('selected',c.dataset.voiceCard===selected))}
   let selectedVoice='pm_alex';try{const state=native('kokoro_status');if(state.voice)selectedVoice=state.voice}catch(_){}
