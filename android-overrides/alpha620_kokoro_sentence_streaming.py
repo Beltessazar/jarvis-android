@@ -20,7 +20,7 @@ if "private fun splitSpeechChunks(" not in s:
         }
         for (sentence in sentences) {
             var remaining = sentence.trim()
-            val maxChars = if (chunks.isEmpty()) 90 else 160
+            val maxChars = if (chunks.isEmpty()) 220 else 320
             while (remaining.length > maxChars) {
                 val room = (maxChars - pending.length - if (pending.isNotEmpty()) 1 else 0).coerceAtLeast(40)
                 var cut = remaining.lastIndexOf(' ', minOf(room, remaining.length - 1))
@@ -32,7 +32,7 @@ if "private fun splitSpeechChunks(" not in s:
             }
             if (remaining.isNotEmpty()) {
                 val combinedLength = if (pending.isEmpty()) remaining.length else pending.length + 1 + remaining.length
-                if (combinedLength <= (if (chunks.isEmpty()) 90 else 160)) { if (pending.isNotEmpty()) pending.append(' '); pending.append(remaining) }
+                if (combinedLength <= (if (chunks.isEmpty()) 220 else 320)) { if (pending.isNotEmpty()) pending.append(' '); pending.append(remaining) }
                 else { flushPending(); pending.append(remaining) }
             }
         }
@@ -77,6 +77,26 @@ replacement = r'''                val speakerCount = current.numSpeakers()
                 val firstStarted = SystemClock.elapsedRealtime()
                 val firstAudio = current.generateWithConfig("", firstConfig)
                 totalSynthesisMs += SystemClock.elapsedRealtime() - firstStarted
+                // Pre-generate a second, larger phrase before playback starts. This
+                // gives the producer time to stay ahead of playback and avoids gaps.
+                val secondSamples: FloatArray? = if (pieces.size > 1) {
+                    val secondPiece = pieces[1]
+                    val secondPhonemes = phonemeCodepoints(secondPiece)
+                    if (secondPhonemes.isEmpty() || secondPhonemes.all { it.isEmpty() }) {
+                        error("Piper não produziu fonemas utilizáveis para a segunda frase.")
+                    }
+                    val secondStarted = SystemClock.elapsedRealtime()
+                    val secondAudio = current.generateWithConfig(
+                        "", GenerationConfig(sid = sid, speed = 1.0f, phonemeCodepoints = secondPhonemes)
+                    )
+                    totalSynthesisMs += SystemClock.elapsedRealtime() - secondStarted
+                    if (secondAudio.samples.isEmpty() || secondAudio.sampleRate != firstAudio.sampleRate) {
+                        error("Kokoro gerou áudio inválido para a segunda frase.")
+                    }
+                    android.util.Log.i("JarvisLatency", "kokoro_prebuffer_ms=" +
+                        (SystemClock.elapsedRealtime() - secondStarted) + "; chars=" + secondPiece.length)
+                    secondAudio.samples
+                } else null
                 val sampleRate = firstAudio.sampleRate
                 if (firstAudio.samples.isEmpty() || sampleRate <= 0) error("Kokoro não gerou áudio válido para a primeira frase.")
                 outputSampleRate = sampleRate
@@ -127,7 +147,9 @@ replacement = r'''                val speakerCount = current.numSpeakers()
                 }
 
                 val firstPcm = toPcm(firstAudio.samples)
+                val secondPcm = secondSamples?.let { toPcm(it) }
                 totalSamples += firstAudio.samples.size.toLong()
+                if (secondSamples != null) totalSamples += secondSamples.size.toLong()
                 android.util.Log.i("JarvisLatency", "kokoro_chunk_ms=" + (SystemClock.elapsedRealtime() - firstStarted) +
                     "; chunk=1/" + pieces.size + "; chars=" + firstPiece.length)
 
@@ -137,7 +159,7 @@ replacement = r'''                val speakerCount = current.numSpeakers()
                 val producerError = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
                 val producer = Thread({
                     try {
-                        for (pieceIndex in 1 until pieces.size) {
+                        for (pieceIndex in 2 until pieces.size) {
                             val piece = pieces[pieceIndex]
                             val phonemes = phonemeCodepoints(piece)
                             if (phonemes.isEmpty() || phonemes.all { it.isEmpty() }) {
@@ -164,6 +186,7 @@ replacement = r'''                val speakerCount = current.numSpeakers()
 
                 producer.start()
                 writePcm(firstPcm)
+                if (secondPcm != null) writePcm(secondPcm)
                 while (true) {
                     val nextPcm = pcmQueue.take()
                     if (nextPcm.isEmpty()) break
